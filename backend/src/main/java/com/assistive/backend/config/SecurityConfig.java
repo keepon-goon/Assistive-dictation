@@ -1,7 +1,6 @@
 package com.assistive.backend.config;
 
 
-
 import com.assistive.backend.security.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -27,8 +26,9 @@ public class SecurityConfig {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
-                        "/test/**",
-                        "/auth/login","/auth/register"
+                                "/test/**",
+                                "/auth/login", "/auth/register",
+                                "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/webjars/**"
 
                         ).permitAll()
                         .anyRequest()
