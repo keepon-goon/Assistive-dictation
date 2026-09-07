@@ -1,5 +1,5 @@
 # 本地最简配置模板（覆盖小智服务器 config.yaml 中对应项）
-# 用途：复制到 d:\1\xiaozhi-esp32-server\main\xiaozhi-server\data\.config.yaml 后按注释修改即可
+# 用途：复制到仓库内 server/data/.config.yaml 后按注释修改即可
 # ⚠️ 严禁把真实 API Key 提交到 git；本模板中请保留占位符 <...>
 # 技术选型：LLM 用 DeepSeek 云端 API（本机 8GB 内存跑不动本地大模型）；ASR 用本地 SenseVoiceSmall（限中文）；TTS 用 EdgeTTS（免费）
 

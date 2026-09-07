@@ -1,0 +1,14 @@
+# ===== 小智服务器子目录忽略规则 =====
+
+# 模型文件（SenseVoiceSmall ~900MB），GitHub 单文件上限 100MB 无法入库；
+# 首次启动服务器会自动下载到 models/ 目录
+models/
+
+# 本地配置含真实 API Key，严禁入库；请复制 data/.config.example.yaml 生成
+data/.config.yaml
+
+# Python 缓存与运行时日志
+__pycache__/
+*.pyc
+tmp/
+*.log
