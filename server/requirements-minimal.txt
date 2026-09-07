@@ -1,0 +1,27 @@
+# ===== 小智语音服务器 · 最小依赖清单 =====
+# 按本项目实际使用的模块组合：FunASR(ASR) + SileroVAD(VAD) + EdgeTTS(TTS) + DeepSeek/openai(LLM)
+# 相比上游完整 requirements.txt，去掉了用不到的重量级包（sherpa_onnx / mem0ai / powermem / mcp 等），安装更快、更稳。
+#
+# 注意：
+# 1. torch / torchaudio 建议单独安装 CPU 版（体积小得多），setup.bat 已处理，此处仅声明版本号；
+# 2. 安装时请使用国内镜像并关闭 VPN，见 setup.bat。
+
+torch==2.2.2
+torchaudio==2.2.2
+numpy==1.26.4
+websockets==14.2
+silero-vad==6.1.0
+opuslib-next==1.1.5
+pydub==0.25.1
+funasr==1.2.7
+openai==2.8.1
+edge-tts==7.2.6
+httpx==0.28.1
+aiohttp==3.13.2
+aiohttp-cors==0.8.1
+ormsgpack==1.12.0
+ruamel.yaml==0.18.16
+loguru==0.7.3
+requests==2.32.5
+modelscope==1.32.0
+pyyml==0.0.2
