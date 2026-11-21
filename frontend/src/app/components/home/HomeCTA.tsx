@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router';
 import { motion } from 'motion/react';
 
 export const HomeCTA = () => {
@@ -21,12 +22,12 @@ export const HomeCTA = () => {
           </h2>
           
           <div className="flex flex-col sm:flex-row items-center justify-center gap-6 mb-20">
-            <button className="w-full sm:w-auto px-10 py-5 bg-white text-[#1D1D1F] rounded-2xl font-bold text-[17px] hover:bg-[#F5F5F7] transition-all shadow-lg">
-              立即申请试用
-            </button>
-            <button className="w-full sm:w-auto px-10 py-5 bg-white/5 text-white border border-white/20 rounded-2xl font-bold text-[17px] hover:bg-white/10 transition-all backdrop-blur-sm">
-              观看产品演示
-            </button>
+            <Link to="/app/practice" className="w-full sm:w-auto px-10 py-5 bg-white text-[#1D1D1F] rounded-2xl font-bold text-[17px] hover:bg-[#F5F5F7] transition-all shadow-lg">
+              开始拼写练习
+            </Link>
+            <Link to="/workflow" className="w-full sm:w-auto px-10 py-5 bg-white/5 text-white border border-white/20 rounded-2xl font-bold text-[17px] hover:bg-white/10 transition-all backdrop-blur-sm">
+              了解产品能力
+            </Link>
           </div>
 
           <p className="text-white/30 text-[13px] font-bold tracking-[0.2em] uppercase">

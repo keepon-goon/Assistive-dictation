@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   BrainCircuit, Database, Play, Plus, Search, 
@@ -9,68 +9,8 @@ import {
 import { Link } from 'react-router';
 
 // Mock Data
-const MOCK_KNOWLEDGE = [
-  {
-    id: 'kp1',
-    name: 'a_e 长元音规则',
-    type: 'phonics',
-    desc: '识别并掌握 make、take、cake 等单词中的 a_e 长元音发音与拼写规则',
-    errors: ['漏写结尾 e', '将 make 误拼写为 mak', '将 cake 误拼写为 cak', '无法将 take 的发音迁移至 name'],
-    strategies: ['transfer_words', 'phonics_split', 'first_letter_hint'],
-    words: ['make', 'take', 'cake', 'name', 'game', 'lake'],
-    enabled: true,
-    isWeakness: true,
-    wordCount: 8
-  },
-  {
-    id: 'kp2',
-    name: '辅音双写规则 (短元音后)',
-    type: 'spelling',
-    desc: '单音节词且以一个元音加一个辅音结尾时，双写词尾辅音字母再加后缀',
-    errors: ['漏双写辅音 (如 running 写为 runing)', '不该双写时误双写 (如 looking 写为 lookking)'],
-    strategies: ['retry_original', 'delayed_review', 'confidence_practice'],
-    words: ['running', 'swimming', 'sitting', 'getting'],
-    enabled: true,
-    isWeakness: false,
-    wordCount: 12
-  },
-  {
-    id: 'kp3',
-    name: '近音词听辨 (th vs s/z)',
-    type: 'confusion',
-    desc: '区分咬舌音 /θ/ /ð/ 与齿龈音 /s/ /z/ 的听辨与拼写',
-    errors: ['听辨不稳定', '近音单词互相替换 (如 think 听成 sink)', '需要多次重读才能勉强判断'],
-    strategies: ['phonics_split', 'difficulty_down', 'transfer_words'],
-    words: ['think', 'sink', 'mouth', 'mouse', 'thick', 'sick'],
-    enabled: true,
-    isWeakness: true,
-    wordCount: 15
-  },
-  {
-    id: 'kp4',
-    name: '第三人称单数 (s/es/ies)',
-    type: 'meaning',
-    desc: '动词第三人称单数变化规则及读音规则',
-    errors: ['主语为三单时动词未加 s', '以 ch/sh/s/x/o 结尾未加 es', '辅音+y 结尾未改 y 为 ies'],
-    strategies: ['first_letter_hint', 'retry_original', 'delayed_review'],
-    words: ['watches', 'washes', 'goes', 'does', 'studies'],
-    enabled: true,
-    isWeakness: false,
-    wordCount: 22
-  },
-  {
-    id: 'kp5',
-    name: '复合词前缀/后缀迁移',
-    type: 'transfer',
-    desc: '掌握 un-, re-, -ful, -ly 等常见词缀的含义并能迁移推导',
-    errors: ['无法通过词根推导词义', '词缀拼写错误 (如 beautifull)'],
-    strategies: ['transfer_words', 'confidence_practice'],
-    words: ['beautiful', 'careful', 'unhappy', 'rewrite'],
-    enabled: false,
-    isWeakness: false,
-    wordCount: 39
-  }
-];
+import { MOCK_KNOWLEDGE } from '../../data/mock';
+import { useMockCollection } from '../../data/useMockCollection';
 
 // Dictionary for types and strategies
 const TYPE_MAP = {
@@ -92,8 +32,19 @@ const STRATEGY_MAP = {
 };
 
 export const KnowledgePage = () => {
+  const [nodes, saveNodes] = useMockCollection('mindlink.mock.knowledge', MOCK_KNOWLEDGE);
+  const form = useRef<HTMLDivElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedNode, setSelectedNode] = useState(MOCK_KNOWLEDGE[0]);
+  function saveNode() {
+    const field = (name: string) => (form.current!.querySelector('[name="' + name + '"]') as HTMLInputElement).value.trim();
+    if (!field('name')) return;
+    const updated = { ...selectedNode, name: field('name'), type: field('type'), desc: field('desc'),
+      errors: field('errors').split('\n').filter(Boolean) };
+    saveNodes([...nodes.filter(node => node.id !== updated.id), updated]);
+    setSelectedNode(updated);
+    setIsEditing(false);
+  }
+  const [selectedNode, setSelectedNode] = useState(nodes[0]);
   const [isEditing, setIsEditing] = useState(false);
 
   return (
@@ -111,8 +62,8 @@ export const KnowledgePage = () => {
           <Link to="/app/vocabulary" className="px-5 py-2.5 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2">
             <Database className="w-4 h-4" /> 维护词表
           </Link>
-          <Link to="/app/simulation" className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
-            <Play className="w-4 h-4 fill-current" /> 使用该知识点生成练习
+          <Link to="/app/practice" className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
+            <Play className="w-4 h-4 fill-current" /> 进入拼写练习
           </Link>
         </div>
       </div>
@@ -124,21 +75,21 @@ export const KnowledgePage = () => {
             <Network className="w-4 h-4 text-[#86868B]" />
             <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">知识点总数</span>
           </div>
-          <span className="text-[28px] font-bold text-[#1D1D1F] leading-none">18</span>
+          <span className="text-[28px] font-bold text-[#1D1D1F] leading-none">{nodes.length}</span>
         </div>
         <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-5 flex flex-col justify-center">
           <div className="flex items-center gap-2 mb-2">
             <CheckCircle2 className="w-4 h-4 text-[#34C759]" />
             <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">已启用诊断规则</span>
           </div>
-          <span className="text-[28px] font-bold text-[#1D1D1F] leading-none">16</span>
+          <span className="text-[28px] font-bold text-[#1D1D1F] leading-none">{nodes.filter(node => node.enabled).length}</span>
         </div>
         <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-5 flex flex-col justify-center">
           <div className="flex items-center gap-2 mb-2">
             <Link2 className="w-4 h-4 text-[#86868B]" />
             <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">已关联词汇网</span>
           </div>
-          <span className="text-[28px] font-bold text-[#1D1D1F] leading-none">96<span className="text-[14px] text-[#86868B] ml-1">词</span></span>
+          <span className="text-[28px] font-bold text-[#1D1D1F] leading-none">{new Set(nodes.flatMap(node => node.words)).size}<span className="text-[14px] text-[#86868B] ml-1">词</span></span>
         </div>
         <div className="bg-[#FFF5F5] border border-[#FFDCE0] rounded-[12px] p-5 flex flex-col justify-center relative overflow-hidden">
           <div className="absolute right-[-15px] bottom-[-15px] opacity-10">
@@ -184,7 +135,7 @@ export const KnowledgePage = () => {
                 <SlidersHorizontal className="w-4 h-4" /> 类型筛选
               </button>
               <button 
-                onClick={() => setIsEditing(true)}
+                onClick={() => { setSelectedNode({ ...nodes[0], id: 'kp' + Date.now(), name: '', desc: '', errors: [], words: [], wordCount: 0 }); setIsEditing(true); }}
                 className="px-3 py-2 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-colors flex items-center gap-2 ml-auto sm:ml-0"
               >
                 <Plus className="w-4 h-4" /> 新增规则
@@ -202,7 +153,7 @@ export const KnowledgePage = () => {
 
           {/* List Content */}
           <div className="flex-1 overflow-y-auto hide-scrollbar bg-[#FAFAFA]/30 p-3 space-y-2">
-            {MOCK_KNOWLEDGE.map(item => (
+            {nodes.filter(item => [item.name, item.desc, ...item.words].some(value => value.toLowerCase().includes(searchQuery.toLowerCase()))).map(item => (
               <div 
                 key={item.id}
                 onClick={() => { setSelectedNode(item); setIsEditing(false); }}
@@ -261,16 +212,16 @@ export const KnowledgePage = () => {
                   <h3 className="text-[16px] font-bold text-[#1D1D1F]">编辑诊断规则</h3>
                   <button onClick={() => setIsEditing(false)} className="text-[13px] font-bold text-[#86868B] hover:text-[#1D1D1F]">取消</button>
                 </div>
-                <div className="flex-1 p-6 overflow-y-auto space-y-6">
+                <div ref={form} className="flex-1 p-6 overflow-y-auto space-y-6">
                   {/* Basic Info */}
                   <div className="space-y-4">
                     <div>
                       <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">规则名称</label>
-                      <input type="text" defaultValue={selectedNode.name} className="w-full px-3 py-2.5 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-bold text-[#1D1D1F]" />
+                      <input type="text" name="name" aria-label="规则名称" defaultValue={selectedNode.name} className="w-full px-3 py-2.5 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-bold text-[#1D1D1F]" />
                     </div>
                     <div>
                       <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">节点类型</label>
-                      <select defaultValue={selectedNode.type} className="w-full px-3 py-2.5 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium outline-none">
+                      <select name="type" aria-label="节点类型" defaultValue={selectedNode.type} className="w-full px-3 py-2.5 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium outline-none">
                         <option value="phonics">发音规则</option>
                         <option value="spelling">拼写规则</option>
                         <option value="confusion">易混点</option>
@@ -280,7 +231,7 @@ export const KnowledgePage = () => {
                     </div>
                     <div>
                       <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">规则描述</label>
-                      <textarea defaultValue={selectedNode.desc} className="w-full px-3 py-2.5 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium min-h-[80px] resize-none" />
+                      <textarea name="desc" aria-label="规则描述" defaultValue={selectedNode.desc} className="w-full px-3 py-2.5 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium min-h-[80px] resize-none" />
                     </div>
                   </div>
                   
@@ -289,13 +240,13 @@ export const KnowledgePage = () => {
                   {/* Logic config */}
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">典型��因预判 (用回车分隔)</label>
-                      <textarea defaultValue={selectedNode.errors.join('\n')} className="w-full px-3 py-2.5 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium min-h-[100px] resize-none" />
+                      <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">典型错因预判 (用回车分隔)</label>
+                      <textarea name="errors" aria-label="典型错因" defaultValue={selectedNode.errors.join('\n')} className="w-full px-3 py-2.5 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium min-h-[100px] resize-none" />
                     </div>
                   </div>
                 </div>
                 <div className="px-6 py-4 border-t border-[#E5E1D8] bg-[#FAFAFA] flex items-center justify-end gap-3">
-                  <button className="px-5 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-colors" onClick={() => setIsEditing(false)}>保存规则</button>
+                  <button className="px-5 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-colors" onClick={saveNode}>保存规则</button>
                 </div>
               </div>
             ) : (

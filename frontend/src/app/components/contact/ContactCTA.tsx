@@ -19,7 +19,7 @@ export const ContactCTA = () => {
             准备体验一次完整学习闭环？
           </h2>
           <p className="text-[18px] text-[#6E6E73] font-medium max-w-2xl mx-auto mb-12 leading-relaxed">
-            从词表配置到错因诊断，进入 MindLink 业务演示台，<br className="hidden sm:block" />
+            从词表配置到错因诊断，进入 MindLink 学习工作台，<br className="hidden sm:block" />
             查看一次听写如何转化为可解释的学习证据。
           </p>
           

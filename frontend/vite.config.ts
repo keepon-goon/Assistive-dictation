@@ -3,6 +3,9 @@ import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 
+const apiProxy = Object.fromEntries(
+  ['/api', '/auth', '/user'].map(path => [path, 'http://127.0.0.1:8081']),
+)
 
 function figmaAssetResolver() {
   return {
@@ -17,6 +20,8 @@ function figmaAssetResolver() {
 }
 
 export default defineConfig({
+  server: { proxy: apiProxy },
+  preview: { proxy: apiProxy },
   plugins: [
     figmaAssetResolver(),
     // The React and Tailwind plugins are both required for Make, even if

@@ -82,7 +82,7 @@ export const HomeFeatures = () => {
                 {feature.desc}
               </p>
               
-              <a href="#" className="inline-flex items-center gap-2 text-[#3A6EA5] font-bold text-[16px] hover:opacity-80 transition-opacity group">
+              <a href="/workflow" className="inline-flex items-center gap-2 text-[#3A6EA5] font-bold text-[16px] hover:opacity-80 transition-opacity group">
                 {feature.linkText}
                 <div className="w-6 h-6 rounded-full border border-[#3A6EA5] flex items-center justify-center group-hover:bg-[#3A6EA5] group-hover:text-white transition-colors">
                    <ArrowRight className="w-3.5 h-3.5" />

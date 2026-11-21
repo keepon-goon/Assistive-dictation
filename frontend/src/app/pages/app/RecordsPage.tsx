@@ -9,115 +9,10 @@ import {
   Filter, Download, MoreHorizontal
 } from 'lucide-react';
 import { Link } from 'react-router';
+import { Records } from '../../learning/Records';
 
 // Mock Data for Records
-const MOCK_RECORDS = [
-  { 
-    id: 'rec_001',
-    student: '小明',
-    sessionId: 'PS202604270001',
-    word: 'make',
-    answer: 'mak',
-    isCorrect: false,
-    duration: 8.2,
-    replays: 3,
-    hintRequested: true,
-    concept: 'a_e 长元音规则',
-    timestamp: '2026-04-27 20:12:00',
-    unit: 'Unit 2',
-    anomalies: ['响应过慢', '提示依赖'],
-    timeline: [
-      { time: '20:11:10', event: '系统播放语音', icon: 'Volume2' },
-      { time: '20:11:15', event: '请求重读', icon: 'Volume2' },
-      { time: '20:11:25', event: '再次请求重读', icon: 'Volume2' },
-      { time: '20:11:40', event: '请求首字母提示 (m)', icon: 'HelpCircle' },
-      { time: '20:11:55', event: '最后一次重读', icon: 'Volume2' },
-      { time: '20:12:00', event: '提交答案: mak', icon: 'Fingerprint' },
-    ]
-  },
-  { 
-    id: 'rec_002',
-    student: '小明',
-    sessionId: 'PS202604270001',
-    word: 'take',
-    answer: 'take',
-    isCorrect: true,
-    duration: 3.1,
-    replays: 0,
-    hintRequested: false,
-    concept: 'a_e 长元音规则',
-    timestamp: '2026-04-27 20:14:22',
-    unit: 'Unit 2',
-    anomalies: [],
-    timeline: [
-      { time: '20:14:15', event: '系统播放语音', icon: 'Volume2' },
-      { time: '20:14:22', event: '提交答案: take', icon: 'Fingerprint' },
-    ]
-  },
-  { 
-    id: 'rec_003',
-    student: '小明',
-    sessionId: 'PS202604270001',
-    word: 'cake',
-    answer: 'kake',
-    isCorrect: false,
-    duration: 12.5,
-    replays: 5,
-    hintRequested: true,
-    concept: 'a_e 长元音规则',
-    timestamp: '2026-04-27 20:17:10',
-    unit: 'Unit 2',
-    anomalies: ['重读次数过多', '同一知识点反复错误'],
-    timeline: [
-      { time: '20:16:10', event: '系统播放语音', icon: 'Volume2' },
-      { time: '20:16:20', event: '请求重读 x5', icon: 'Volume2' },
-      { time: '20:16:50', event: '请求提示', icon: 'HelpCircle' },
-      { time: '20:17:10', event: '提交答案: kake', icon: 'Fingerprint' },
-    ]
-  },
-  { 
-    id: 'rec_004',
-    student: '小明',
-    sessionId: 'PS202604280002',
-    word: 'apple',
-    answer: 'apple',
-    isCorrect: true,
-    duration: 5.8,
-    replays: 2,
-    hintRequested: false,
-    concept: '短元音 a 发音',
-    timestamp: '2026-04-28 10:05:30',
-    unit: 'Unit 1',
-    anomalies: ['答对但过程不稳定'],
-    timeline: [
-      { time: '10:05:10', event: '系统播放语音', icon: 'Volume2' },
-      { time: '10:05:15', event: '请求重读', icon: 'Volume2' },
-      { time: '10:05:22', event: '请求重读', icon: 'Volume2' },
-      { time: '10:05:30', event: '提交答案: apple', icon: 'Fingerprint' },
-    ]
-  },
-  { 
-    id: 'rec_005',
-    student: '小明',
-    sessionId: 'PS202604280002',
-    word: 'beautiful',
-    answer: 'beatful',
-    isCorrect: false,
-    duration: 15.2,
-    replays: 4,
-    hintRequested: true,
-    concept: '多音节词汇拼写',
-    timestamp: '2026-04-28 10:08:45',
-    unit: 'Unit 3',
-    anomalies: ['响应过慢', '多音节遗漏'],
-    timeline: [
-      { time: '10:07:30', event: '系统播放语音', icon: 'Volume2' },
-      { time: '10:07:50', event: '请求重读', icon: 'Volume2' },
-      { time: '10:08:10', event: '请求提示', icon: 'HelpCircle' },
-      { time: '10:08:45', event: '提交答案: beatful', icon: 'Fingerprint' },
-    ]
-  }
-];
+import { MOCK_RECORDS } from '../../data/mock';
 
 export const RecordsPage = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -144,6 +39,16 @@ export const RecordsPage = () => {
     });
   }, [searchQuery, filterType]);
 
+  function exportRecords() {
+    const data = new Blob([JSON.stringify(filteredRecords, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = '作答记录.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="max-w-[1300px] mx-auto pb-20">
       {/* Header Area */}
@@ -158,21 +63,23 @@ export const RecordsPage = () => {
           <Link to="/app/reports" className="px-5 py-2.5 bg-[#1D1D1F] text-white rounded-[10px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
             <Activity className="w-4 h-4" /> 查看诊断报告
           </Link>
-          <button className="px-4 py-2.5 bg-white border border-[#E5E1D8] rounded-[10px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2">
+          <button onClick={exportRecords} className="px-4 py-2.5 bg-white border border-[#E5E1D8] rounded-[10px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2">
             <Download className="w-4 h-4" /> 导出
           </button>
         </div>
       </div>
 
+      <Records embedded />
+
       {/* Learning Behavior Overview */}
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-10">
-        <StatCard label="作答总数" value="86" icon={<FileText className="w-3.5 h-3.5" />} />
-        <StatCard label="平均正确率" value="78%" icon={<CheckCircle2 className="w-3.5 h-3.5" />} color="text-green-600" />
-        <StatCard label="Avg 响应时长" value="5.2s" icon={<Clock className="w-3.5 h-3.5" />} />
-        <StatCard label="重读次数总计" value="24" icon={<Volume2 className="w-3.5 h-3.5" />} />
-        <StatCard label="提示请求" value="11" icon={<HelpCircle className="w-3.5 h-3.5" />} />
-        <StatCard label="异常记录" value="8" icon={<AlertTriangle className="w-3.5 h-3.5" />} color="text-orange-500" />
-        <StatCard label="涉及知识点" value="18" icon={<Fingerprint className="w-3.5 h-3.5" />} />
+        <StatCard label="作答总数" value={String(MOCK_RECORDS.length)} icon={<FileText className="w-3.5 h-3.5" />} />
+        <StatCard label="平均正确率" value={Math.round(100 * MOCK_RECORDS.filter(record => record.isCorrect).length / MOCK_RECORDS.length) + "%"} icon={<CheckCircle2 className="w-3.5 h-3.5" />} color="text-green-600" />
+        <StatCard label="Avg 响应时长" value={(MOCK_RECORDS.reduce((sum, record) => sum + record.duration, 0) / MOCK_RECORDS.length).toFixed(1) + "s"} icon={<Clock className="w-3.5 h-3.5" />} />
+        <StatCard label="重读次数总计" value={String(MOCK_RECORDS.reduce((sum, record) => sum + record.replays, 0))} icon={<Volume2 className="w-3.5 h-3.5" />} />
+        <StatCard label="提示请求" value={String(MOCK_RECORDS.filter(record => record.hintRequested).length)} icon={<HelpCircle className="w-3.5 h-3.5" />} />
+        <StatCard label="异常记录" value={String(MOCK_RECORDS.filter(record => record.anomalies.length).length)} icon={<AlertTriangle className="w-3.5 h-3.5" />} color="text-orange-500" />
+        <StatCard label="涉及知识点" value={String(new Set(MOCK_RECORDS.map(record => record.concept)).size)} icon={<Fingerprint className="w-3.5 h-3.5" />} />
       </div>
 
       {/* Main Container */}

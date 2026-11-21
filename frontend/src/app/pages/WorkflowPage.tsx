@@ -15,7 +15,7 @@ export const WorkflowPage = () => {
 
   return (
     <div className="min-h-screen bg-white text-[#1D1D1F] selection:bg-[#1D1D1F]/10 selection:text-[#1D1D1F]">
-      <Navbar dark={false} />
+      <Navbar />
 
       <main>
         <WorkflowHero />

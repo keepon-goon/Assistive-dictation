@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Play, FileText, Activity, Brain, Zap, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router';
+import { MOCK_PLATFORM } from '../../data/mock';
 
 export const HomeHero = () => {
   return (
@@ -23,7 +24,7 @@ export const HomeHero = () => {
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: "easeOut" }}
-          className="max-w-4xl"
+          className="max-w-5xl"
         >
           {/* Tags */}
           <div className="flex flex-wrap gap-3 mb-10">
@@ -41,7 +42,7 @@ export const HomeHero = () => {
              </span>
           </div>
 
-          <h1 className="text-[52px] md:text-[72px] lg:text-[88px] font-bold text-white leading-[1.05] tracking-tight mb-8">
+          <h1 className="text-[40px] sm:text-[52px] lg:text-[64px] xl:text-[72px] font-bold text-white leading-[1.12] tracking-tight mb-8">
             让听写陪练，<br />
             真正理解孩子的学习过程。
           </h1>
@@ -69,12 +70,12 @@ export const HomeHero = () => {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#86E789] opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#86E789]"></span>
             </div>
-            <span>MindLink 引擎运行中</span>
+            <span>{MOCK_PLATFORM.engineStatus}</span>
           </div>
           <div className="hidden md:flex items-center gap-10">
-            <span>正在分析诊断: <span className="text-white/90 font-bold ml-1">2,401 终端</span></span>
-            <span>今日生成补救策略: <span className="text-white/90 font-bold ml-1">18,294 条</span></span>
-            <span>平均感知延迟: <span className="text-white/90 font-bold ml-1">0.12S</span></span>
+            <span>正在分析诊断: <span className="text-white/90 font-bold ml-1">{MOCK_PLATFORM.terminals} 终端</span></span>
+            <span>今日生成补救策略: <span className="text-white/90 font-bold ml-1">{MOCK_PLATFORM.strategies} 条</span></span>
+            <span>平均感知延迟: <span className="text-white/90 font-bold ml-1">{MOCK_PLATFORM.latency}</span></span>
           </div>
         </div>
       </div>

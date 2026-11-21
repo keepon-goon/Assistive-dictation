@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { 
   User, Calendar, Hash, Target, CheckCircle2, 
@@ -8,81 +8,18 @@ import {
   LayoutDashboard, BookOpen, ChevronRight, Share2,
   Printer
 } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 // Mock Data for the Diagnosis Report
-const REPORT_DATA = {
-  student: '小明',
-  grade: '三年级',
-  unit: 'Unit 2',
-  mode: '英语听写',
-  sessionId: 'PS202604270001',
-  timestamp: '2026-04-27 20:10:00',
-  stats: {
-    total: 5,
-    completed: 5,
-    correct: 3,
-    accuracy: 60,
-    avgDuration: 8.2,
-    totalReplays: 7,
-    totalHints: 3,
-    weakConcepts: 1,
-    diagnosticRules: 3,
-    remediationStrategies: 2
-  },
-  conclusion: "本次练习整体完成度正常，但学生在 a_e 长元音规则相关单词中出现连续错误，同时伴随响应时长偏高、重读次数较多和提示依赖现象。系统判断该知识点处于不稳定掌握阶段，建议优先进行同知识点迁移练习。",
-  weakConcepts: [
-    {
-      name: 'a_e 长元音规则',
-      type: 'Phonics / 发音拼写规则',
-      severity: 'high',
-      errorWords: ['make', 'take', 'cake'],
-      status: '知识点掌握不稳定',
-      trigger: '同一知识点下连续错误，且平均响应时长偏高 (8.2s)。'
-    }
-  ],
-  anomalies: [
-    { id: 'knowledge_unstable', label: '知识点掌握不稳定', desc: '规律性错误，规则映射不稳' },
-    { id: 'slow_response', label: '响应过慢', desc: '平均耗时超过正常范围 40%' },
-    { id: 'hint_dependency', label: '提示依赖', desc: '在拼写关键位置请求系统提示' }
-  ],
-  evidenceChain: [
-    { type: 'seq', content: 'make, take, cake 连续拼写错误' },
-    { type: 'pattern', content: 'make 被写成 mak，漏写结尾不发音 e' },
-    { type: 'signal', content: '响应时长 8.2s，伴随 3 次重读行为' },
-    { type: 'dependency', content: '在 cake 的拼写过程中请求了首字母提示' }
-  ],
-  errorSample: {
-    word: 'make',
-    studentAnswer: 'mak',
-    correctAnswer: 'make',
-    concept: 'a_e 长元音规则',
-    signals: '响应 8.2s / 重读 3 次 / 请求提示',
-    diagnostic: '拼写规则错误 / 知识点掌握不稳定',
-    interpretation: '学生可能未稳定掌握 a_e 长元音规则，出现漏写结尾 e 的规则性错误。'
-  },
-  remediation: [
-    {
-      type: '同知识点迁移练习',
-      concept: 'a_e 长元音规则',
-      words: ['name', 'game', 'lake'],
-      reason: 'make, take, cake 连续错误，说明对该拼写规则迁移不稳定。',
-      priority: 1,
-      status: '待执行'
-    },
-    {
-      type: '稳定性强化练习',
-      concept: '基础发音辨析',
-      words: ['make', 'take'],
-      reason: '针对已错单词进行“去提示化”复练习。',
-      priority: 2,
-      status: '建议执行'
-    }
-  ],
-  humanSummary: "孩子不是完全不会这些单词，而是在 a_e 长元音规则上掌握不稳定。建议下一轮练习减少新词数量，优先围绕 make、take、cake、name、game、lake 等同规则词进行迁移练习，并逐步减少提示强度。"
-};
+import { REPORT_DATA } from '../../data/mock';
 
 export const ReportsPage = () => {
+  const navigate = useNavigate();
+  const [shareMessage, setShareMessage] = useState('');
+  async function share() {
+    await navigator.clipboard.writeText(window.location.href);
+    setShareMessage('报告链接已复制');
+  }
   return (
     <div className="max-w-[1300px] mx-auto pb-20">
       {/* Page Header */}
@@ -96,13 +33,13 @@ export const ReportsPage = () => {
           <p className="text-[14px] text-[#6E6E73] font-medium mt-1">从行为过程到认知归因，还原真实学习状态。</p>
         </div>
         <div className="flex items-center gap-3">
-          <button className="px-4 py-2.5 bg-white border border-[#E5E1D8] rounded-[10px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2 shadow-sm">
+          <button onClick={() => window.print()} className="px-4 py-2.5 bg-white border border-[#E5E1D8] rounded-[10px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2 shadow-sm">
             <Share2 className="w-4 h-4" /> 分享
           </button>
           <button className="px-4 py-2.5 bg-white border border-[#E5E1D8] rounded-[10px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2 shadow-sm">
             <Printer className="w-4 h-4" /> 导出 PDF
           </button>
-          <button className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[10px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
+          <button onClick={() => navigate("/app/practice?unit=1")} className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[10px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
             <Zap className="w-4 h-4" /> 生成补救练习
           </button>
         </div>
@@ -110,6 +47,8 @@ export const ReportsPage = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
+        {shareMessage && <p role="status" className="lg:col-span-12 text-[14px] text-[#3A6EA5]">{shareMessage}</p>}
+
         {/* Left Column: Main Analysis (8/12) */}
         <div className="lg:col-span-8 space-y-8">
           
@@ -311,7 +250,7 @@ export const ReportsPage = () => {
               ))}
             </div>
             
-            <button className="w-full mt-8 py-3 bg-[#F5F5F7] border border-[#E5E1D8] rounded-[12px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#E5E1D8] transition-colors flex items-center justify-center gap-2">
+            <button onClick={() => navigate("/app/practice?unit=1")} className="w-full mt-8 py-3 bg-[#F5F5F7] border border-[#E5E1D8] rounded-[12px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#E5E1D8] transition-colors flex items-center justify-center gap-2">
               使用推荐词生成练习 <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -323,7 +262,7 @@ export const ReportsPage = () => {
               <ArrowRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
             </Link>
             <Link to="/app/simulation" className="w-full py-4 bg-white border border-[#E5E1D8] rounded-[16px] text-[14px] font-bold text-[#6E6E73] hover:text-[#1D1D1F] transition-all text-center shadow-sm">
-              返回练习模拟
+              返回拼写练习
             </Link>
           </div>
         </div>

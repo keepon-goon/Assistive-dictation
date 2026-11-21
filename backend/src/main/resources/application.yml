@@ -1,25 +1,19 @@
 server:
-  port: 8081
+  port: ${ASSISTIVE_PORT:8081}
 
 spring:
   application:
-    name: nuclear-energy
-
+    name: mindlink
   datasource:
-    url: jdbc:mysql://localhost:3306/project1
-    username: root
-    password: root
+    url: ${ASSISTIVE_DB_URL:jdbc:mysql://127.0.0.1:3306/mindlink?connectionTimeZone=UTC}
+    username: ${ASSISTIVE_DB_USER:root}
+    password: ${ASSISTIVE_DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
-
-mybatis-plus:
-  configuration:
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
-  mapper-locations: classpath:/mapper/*.xml
-
-logging:
-  level:
-    org.example.nuclearenergypopularization: debug
+  sql:
+    init:
+      mode: ${ASSISTIVE_DB_INIT:always}
+      encoding: UTF-8
 
 jwt:
-  secret: nuclear-energy-secret
+  secret: ${ASSISTIVE_JWT_SECRET}
   expire-time: 86400000

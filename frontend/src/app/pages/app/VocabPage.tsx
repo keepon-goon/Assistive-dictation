@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Database, Search, Plus, Play, BrainCircuit, 
@@ -8,47 +8,26 @@ import {
 import { Link } from 'react-router';
 
 // Mock Data
-const MOCK_WORDS = [
-  { 
-    id: 1, word: 'make', phonetic: '/meɪk/', meaning: '制作；使得', 
-    textbook: 'PEP', grade: '三年级', unit: 'Unit 2', difficulty: 'medium',
-    knowledgePoint: 'a_e 长元音规则', errorType: '元音组合不稳、发音混淆',
-    transferWords: ['take', 'cake', 'name', 'game'],
-    enabled: true, accuracy: 45, isWeakness: true
-  },
-  { 
-    id: 2, word: 'take', phonetic: '/teɪk/', meaning: '拿取；花费', 
-    textbook: 'PEP', grade: '三年级', unit: 'Unit 2', difficulty: 'easy',
-    knowledgePoint: 'a_e 长元音规则', errorType: '辅音结尾发音吞音',
-    transferWords: ['make', 'cake', 'wake'],
-    enabled: true, accuracy: 60, isWeakness: false
-  },
-  { 
-    id: 3, word: 'apple', phonetic: '/ˈæpl/', meaning: '苹果', 
-    textbook: 'PEP', grade: '三年级', unit: 'Unit 1', difficulty: 'easy',
-    knowledgePoint: '短元音 a 发音', errorType: '重音误读',
-    transferWords: ['ant', 'cat'],
-    enabled: true, accuracy: 92, isWeakness: false
-  },
-  { 
-    id: 4, word: 'beautiful', phonetic: '/ˈbjuːtɪfl/', meaning: '美丽的', 
-    textbook: 'PEP', grade: '三年级', unit: 'Unit 3', difficulty: 'hard',
-    knowledgePoint: '多音节词汇拼写', errorType: '音节遗漏、元音组合(eau)混淆',
-    transferWords: ['wonderful', 'colorful'],
-    enabled: false, accuracy: 30, isWeakness: true
-  },
-  { 
-    id: 5, word: 'cake', phonetic: '/keɪk/', meaning: '蛋糕', 
-    textbook: 'PEP', grade: '三年级', unit: 'Unit 2', difficulty: 'easy',
-    knowledgePoint: 'a_e 长元音规则', errorType: '元音组合不稳',
-    transferWords: ['make', 'take', 'bake'],
-    enabled: true, accuracy: 75, isWeakness: false
-  }
-];
+import { MOCK_WORDS } from '../../data/mock';
+import { useMockCollection } from '../../data/useMockCollection';
 
 export const VocabPage = () => {
+  const [words, saveWords] = useMockCollection('mindlink.mock.words', MOCK_WORDS);
+  const form = useRef<HTMLDivElement>(null);
+  const [onlyEnabled, setOnlyEnabled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedWord, setSelectedWord] = useState(MOCK_WORDS[0]);
+  function saveWord() {
+    const element = form.current!;
+    const field = (name: string) => (element.querySelector('[name="' + name + '"]') as HTMLInputElement).value.trim();
+    if (!field('word') || !field('meaning')) return;
+    const updated = { ...selectedWord, word: field('word'), meaning: field('meaning'), phonetic: field('phonetic'),
+      difficulty: field('difficulty'), knowledgePoint: field('knowledgePoint'),
+      transferWords: field('transferWords').split(',').map(value => value.trim()).filter(Boolean) };
+    saveWords([...words.filter(word => word.id !== updated.id), updated]);
+    setSelectedWord(updated);
+    setIsEditing(false);
+  }
+  const [selectedWord, setSelectedWord] = useState(words[0]);
   const [isEditing, setIsEditing] = useState(false);
 
   // Difficulty badge colors
@@ -73,8 +52,8 @@ export const VocabPage = () => {
           <Link to="/app/knowledge" className="px-5 py-2.5 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2">
             <BrainCircuit className="w-4 h-4" /> 管理知识点
           </Link>
-          <Link to="/app/simulation" className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
-            <Play className="w-4 h-4 fill-current" /> 使用当前词表生成练习
+          <Link to="/app/practice" className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
+            <Play className="w-4 h-4 fill-current" /> 进入拼写练习
           </Link>
         </div>
       </div>
@@ -83,19 +62,19 @@ export const VocabPage = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8">
         <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center">
           <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">单词总数</span>
-          <span className="text-[24px] font-bold text-[#1D1D1F]">120</span>
+          <span className="text-[24px] font-bold text-[#1D1D1F]">{words.length}</span>
         </div>
         <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center">
           <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">已启用并配置</span>
-          <span className="text-[24px] font-bold text-[#1D1D1F]">108</span>
+          <span className="text-[24px] font-bold text-[#1D1D1F]">{words.filter(word => word.enabled).length}</span>
         </div>
         <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center">
           <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">已映射知识点</span>
-          <span className="text-[24px] font-bold text-[#1D1D1F]">96</span>
+          <span className="text-[24px] font-bold text-[#1D1D1F]">{words.filter(word => word.knowledgePoint).length}</span>
         </div>
         <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center">
           <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">待完善内容</span>
-          <span className="text-[24px] font-bold text-[#F5A623]">12</span>
+          <span className="text-[24px] font-bold text-[#F5A623]">{words.filter(word => !word.enabled).length}</span>
         </div>
         <div className="col-span-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center relative overflow-hidden">
           <div className="absolute right-[-10px] bottom-[-10px] opacity-5">
@@ -126,11 +105,11 @@ export const VocabPage = () => {
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button className="px-3 py-2 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold text-[#6E6E73] hover:text-[#1D1D1F] transition-colors flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4" /> 筛选
+              <button onClick={() => setOnlyEnabled(value => !value)} className="px-3 py-2 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold text-[#6E6E73] hover:text-[#1D1D1F] transition-colors flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4" /> {onlyEnabled ? "仅看启用" : "全部状态"}
               </button>
               <button 
-                onClick={() => setIsEditing(true)}
+                onClick={() => { setSelectedWord({ ...words[0], id: Date.now(), word: '', phonetic: '', meaning: '', transferWords: [], enabled: true }); setIsEditing(true); }}
                 className="px-3 py-2 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-colors flex items-center gap-2 ml-auto sm:ml-0"
               >
                 <Plus className="w-4 h-4" /> 新增单词
@@ -148,7 +127,7 @@ export const VocabPage = () => {
 
           {/* List Content */}
           <div className="flex-1 overflow-y-auto hide-scrollbar bg-[#FAFAFA]/30">
-            {MOCK_WORDS.map(item => (
+            {words.filter(item => (!onlyEnabled || item.enabled) && [item.word, item.meaning, item.knowledgePoint].some(value => value.toLowerCase().includes(searchQuery.toLowerCase()))).map(item => (
               <div 
                 key={item.id}
                 onClick={() => { setSelectedWord(item); setIsEditing(false); }}
@@ -206,21 +185,21 @@ export const VocabPage = () => {
                   <h3 className="text-[16px] font-bold text-[#1D1D1F]">编辑内容资产</h3>
                   <button onClick={() => setIsEditing(false)} className="text-[13px] font-bold text-[#86868B] hover:text-[#1D1D1F]">取消</button>
                 </div>
-                <div className="flex-1 p-6 overflow-y-auto space-y-6">
+                <div ref={form} className="flex-1 p-6 overflow-y-auto space-y-6">
                   {/* Form fields mockup */}
                   <div className="space-y-4">
                     <div>
                       <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">英文单词</label>
-                      <input type="text" defaultValue={selectedWord.word} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
+                      <input name="word" aria-label="英文单词" type="text" defaultValue={selectedWord.word} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">音标</label>
-                        <input type="text" defaultValue={selectedWord.phonetic} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
+                        <input name="phonetic" aria-label="音标" type="text" defaultValue={selectedWord.phonetic} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
                       </div>
                       <div>
                         <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">难度</label>
-                        <select className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium outline-none">
+                        <select name="difficulty" aria-label="难度" defaultValue={selectedWord.difficulty} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium outline-none">
                           <option>easy</option>
                           <option>medium</option>
                           <option>hard</option>
@@ -229,7 +208,7 @@ export const VocabPage = () => {
                     </div>
                     <div>
                       <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">中文释义</label>
-                      <input type="text" defaultValue={selectedWord.meaning} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
+                      <input name="meaning" aria-label="中文释义" type="text" defaultValue={selectedWord.meaning} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
                     </div>
                   </div>
                   
@@ -238,16 +217,16 @@ export const VocabPage = () => {
                   <div className="space-y-4">
                     <div>
                       <label className="block text-[12px] font-bold text-[#86868B] mb-1.5 flex items-center gap-1"><BrainCircuit className="w-3.5 h-3.5"/> 知识点映射</label>
-                      <input type="text" defaultValue={selectedWord.knowledgePoint} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium text-[#1D1D1F]" />
+                      <input name="knowledgePoint" aria-label="知识点映射" type="text" defaultValue={selectedWord.knowledgePoint} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium text-[#1D1D1F]" />
                     </div>
                     <div>
                       <label className="block text-[12px] font-bold text-[#86868B] mb-1.5 flex items-center gap-1"><Link2 className="w-3.5 h-3.5"/> 迁移词组 (用逗号分隔)</label>
-                      <input type="text" defaultValue={selectedWord.transferWords.join(', ')} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
+                      <input name="transferWords" aria-label="迁移词组" type="text" defaultValue={selectedWord.transferWords.join(', ')} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
                     </div>
                   </div>
                 </div>
                 <div className="px-6 py-4 border-t border-[#E5E1D8] bg-[#FAFAFA] flex items-center justify-end gap-3">
-                  <button className="px-5 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-colors" onClick={() => setIsEditing(false)}>保存资产</button>
+                  <button className="px-5 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-colors" onClick={saveWord}>保存资产</button>
                 </div>
               </div>
             ) : (

@@ -2,13 +2,15 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Play, Database, BrainCircuit, Terminal, History, FileBarChart, CheckCircle2, CircleDashed, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
+import { MOCK_PLATFORM } from '../../data/mock';
+import { RecentPractice } from '../../learning/RecentPractice';
 
 export const AppDashboard = () => {
   const pipelineSteps = [
     { name: "内容配置", status: "ready" },
     { name: "知识点标注", status: "ready" },
     { name: "练习任务", status: "pending" },
-    { name: "终端作答", status: "pending" },
+    { name: "文字作答", status: "pending" },
     { name: "过程采集", status: "pending" },
     { name: "错因诊断", status: "pending" },
     { name: "补救推荐", status: "pending" },
@@ -29,8 +31,8 @@ export const AppDashboard = () => {
       path: "/app/knowledge"
     },
     {
-      title: "练习模拟",
-      desc: "选择学生和单元，生成练习任务，模拟终端作答、重读、提示请求和提交答案。",
+      title: "拼写练习",
+      desc: "选择学生和单元，生成练习任务，完成文字作答、重读、提示请求和提交答案。",
       icon: <Terminal className="w-5 h-5" />,
       path: "/app/simulation"
     },
@@ -58,21 +60,21 @@ export const AppDashboard = () => {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
         <div>
           <h1 className="text-[28px] md:text-[34px] font-bold text-[#1D1D1F] tracking-tight mb-3">
-            MindLink 闭环演示台
+            MindLink 学习工作台
           </h1>
           <p className="text-[14px] text-[#6E6E73] font-medium max-w-2xl leading-relaxed">
             从词表、知识点、练习任务到作答采集、错因诊断和补救推荐，<br className="hidden sm:block"/>
-            在这里完成一次完整的儿童英语听写陪练闭环。
+            在这里完成从文字作答到知识点补练的学习过程。
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Link to="/app/vocabulary" className="px-5 py-2.5 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all shadow-sm">
             查看词表
           </Link>
-          <button className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black hover:shadow-md transition-all flex items-center gap-2 shadow-sm">
+          <Link to="/app/practice" className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black hover:shadow-md transition-all flex items-center gap-2 shadow-sm">
             <Play className="w-4 h-4 fill-current" />
-            开始一次练习演示
-          </button>
+            开始一次练习
+          </Link>
         </div>
       </div>
 
@@ -81,29 +83,29 @@ export const AppDashboard = () => {
         {/* Context Bar */}
         <div className="border-b border-[#E5E1D8] bg-[#FAFAFA] px-6 py-5 grid grid-cols-2 lg:grid-cols-5 gap-6">
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">演示对象</span>
-            <span className="text-[14px] font-bold text-[#1D1D1F]">小明 / 三年级</span>
+            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">学习对象</span>
+            <span className="text-[14px] font-bold text-[#1D1D1F]">{MOCK_PLATFORM.student}</span>
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">演示单元</span>
-            <span className="text-[14px] font-bold text-[#1D1D1F]">Unit 2</span>
+            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">练习单元</span>
+            <span className="text-[14px] font-bold text-[#1D1D1F]">{MOCK_PLATFORM.unit}</span>
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">练习模式</span>
-            <span className="text-[14px] font-bold text-[#1D1D1F]">英语听写 / 口头拼写</span>
+            <span className="text-[14px] font-bold text-[#1D1D1F]">英语拼写 / 文字输入</span>
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">设备端状态</span>
             <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#1D1D1F]">
               <span className="w-2 h-2 rounded-full bg-[#86E789]"></span>
-              ESP32-模拟器 (可用)
+              {MOCK_PLATFORM.deviceStatus}
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">后端状态</span>
             <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#1D1D1F]">
               <span className="w-2 h-2 rounded-full bg-[#F5A623]"></span>
-              Mock 数据 (已启用)
+              {MOCK_PLATFORM.serviceStatus}
             </div>
           </div>
         </div>
@@ -135,6 +137,8 @@ export const AppDashboard = () => {
           </div>
         </div>
       </div>
+
+      <RecentPractice />
 
       {/* 5 Core Entries Grid */}
       <h3 className="text-[16px] font-bold text-[#1D1D1F] mb-6">核心业务入口</h3>

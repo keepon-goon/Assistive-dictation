@@ -59,10 +59,10 @@ export const ContactStatus = () => {
             </div>
             <ul className="space-y-6">
               {[
-                "业务演示台接入与数据联调",
-                "练习模拟与作答记录持久化",
+                "学习工作台接入与数据联调",
+                "拼写练习与作答记录持久化",
                 "诊断报告生成与可视化图表",
-                "设备模拟器联调 (ESP32)"
+                "学习终端连接管理"
               ].map((item, idx) => (
                 <li key={idx} className="flex items-start gap-4 opacity-80">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#86868B] mt-2.5 shrink-0"></span>
