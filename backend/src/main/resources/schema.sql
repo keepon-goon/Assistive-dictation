@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS practice_item (
     correct BOOLEAN,
     answered_at DATETIME(3),
     elapsed_ms BIGINT,
+    asr_text VARCHAR(255),
     UNIQUE KEY uk_session_position (session_id, position),
     FOREIGN KEY (session_id) REFERENCES practice_session(id),
     FOREIGN KEY (word_id) REFERENCES practice_word(id)

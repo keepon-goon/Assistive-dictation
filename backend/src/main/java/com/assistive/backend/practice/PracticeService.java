@@ -61,18 +61,23 @@ public class PracticeService {
     }
 
     public SessionView start(long userId, long unitId) {
+        return start(userId, unitId, WORDS_PER_ROUND);
+    }
+
+    public SessionView start(long userId, long unitId, int wordsPerRound) {
         String name = unitName(unitId);
         List<WordRow> words = wordsForUnit(unitId);
         if (words.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "这个单元暂时没有可练习的单词");
         }
+        int perRound = wordsPerRound < 1 ? WORDS_PER_ROUND : Math.min(wordsPerRound, WORDS_PER_ROUND);
         long completedRounds = jdbc.sql("""
                 SELECT COUNT(*) FROM practice_session
                 WHERE user_id = :userId AND unit_id = :unitId AND status = 'COMPLETED' AND source_session_id IS NULL
                 """).param("userId", userId).param("unitId", unitId).query(Long.class).single();
-        int groups = (words.size() + WORDS_PER_ROUND - 1) / WORDS_PER_ROUND;
-        int offset = (int) (completedRounds % groups) * WORDS_PER_ROUND;
-        List<WordRow> round = words.subList(offset, Math.min(offset + WORDS_PER_ROUND, words.size()));
+        int groups = (words.size() + perRound - 1) / perRound;
+        int offset = (int) (completedRounds % groups) * perRound;
+        List<WordRow> round = words.subList(offset, Math.min(offset + perRound, words.size()));
         return view(create(userId, unitId, name, round, null));
     }
 
@@ -81,8 +86,16 @@ public class PracticeService {
     }
 
     public AnswerResult answer(long userId, long sessionId, long itemId, String submitted) {
+        return answer(userId, sessionId, itemId, submitted, null);
+    }
+
+    public AnswerResult answer(long userId, long sessionId, long itemId, String submitted, String asrText) {
         if (submitted == null || submitted.length() > 128 || !normalize(submitted).matches("[a-z]{1,64}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请输入一个英文单词");
+        }
+        String heard = asrText == null ? null : asrText.strip();
+        if (heard != null && heard.length() > 255) {
+            heard = heard.substring(0, 255);
         }
         SessionRow session = ownedSession(userId, sessionId);
         List<ItemRow> items = items(sessionId);
@@ -103,9 +116,9 @@ public class PracticeService {
         boolean correct = item.expectedSpelling().equals(normalize(submitted));
         jdbc.sql("""
                 UPDATE practice_item
-                SET submitted_answer = :answer, correct = :correct, answered_at = :now, elapsed_ms = :elapsed
+                SET submitted_answer = :answer, asr_text = :asr, correct = :correct, answered_at = :now, elapsed_ms = :elapsed
                 WHERE id = :itemId
-                """).param("answer", submitted).param("correct", correct).param("now", now)
+                """).param("answer", submitted).param("asr", heard).param("correct", correct).param("now", now)
                 .param("elapsed", elapsed).param("itemId", itemId).update();
 
         boolean finished = items.stream().filter(row -> row.answeredAt() == null).count() == 1;
@@ -116,7 +129,7 @@ public class PracticeService {
         }
         ItemResult result = new ItemResult(id(item.id()), item.position(), item.prompt(), submitted,
                 item.expectedSpelling(), correct, elapsed,
-                suggestion(item.knowledgeCode(), item.expectedSpelling(), submitted));
+                suggestion(item.knowledgeCode(), item.expectedSpelling(), submitted), heard);
         return new AnswerResult(result, finished ? COMPLETED : IN_PROGRESS);
     }
 
@@ -205,7 +218,7 @@ public class PracticeService {
     private List<ItemRow> items(long sessionId) {
         return jdbc.sql("""
                 SELECT id, word_id, position, prompt, expected_spelling, knowledge_code, opened_at,
-                       submitted_answer, correct, answered_at, elapsed_ms
+                       submitted_answer, correct, answered_at, elapsed_ms, asr_text
                 FROM practice_item WHERE session_id = :sessionId ORDER BY position
                 """).param("sessionId", sessionId).query(ItemRow.class).list();
     }
@@ -268,7 +281,8 @@ public class PracticeService {
     private static ItemResult feedback(ItemRow item) {
         return new ItemResult(id(item.id()), item.position(), item.prompt(), item.submittedAnswer(),
                 item.expectedSpelling(), item.correct(), item.elapsedMs(),
-                suggestion(item.knowledgeCode(), item.expectedSpelling(), item.submittedAnswer()));
+                suggestion(item.knowledgeCode(), item.expectedSpelling(), item.submittedAnswer()),
+                item.asrText());
     }
 
     private static String suggestion(String knowledge, String spelling, String answer) {
@@ -304,7 +318,8 @@ public class PracticeService {
     }
 
     public record ItemResult(String itemId, int position, String prompt, String submittedAnswer,
-                             String expectedSpelling, boolean correct, long elapsedMs, String suggestion) {
+                             String expectedSpelling, boolean correct, long elapsedMs, String suggestion,
+                             String asrText) {
     }
 
     public record AnswerResult(ItemResult item, String status) {
@@ -338,7 +353,7 @@ public class PracticeService {
 
     private record ItemRow(long id, long wordId, int position, String prompt, String expectedSpelling,
                            String knowledgeCode, LocalDateTime openedAt, String submittedAnswer, Boolean correct,
-                           LocalDateTime answeredAt, Long elapsedMs) {
+                           LocalDateTime answeredAt, Long elapsedMs, String asrText) {
     }
 
     private record SummaryRow(long id, String unitName, String status, LocalDateTime createdAt,

@@ -1,10 +1,12 @@
 # ===== 小智语音服务器 · 最小依赖清单 =====
 # 按本项目实际使用的模块组合：FunASR(ASR) + SileroVAD(VAD) + EdgeTTS(TTS) + DeepSeek/openai(LLM)
-# 相比上游完整 requirements.txt，去掉了用不到的重量级包（sherpa_onnx / mem0ai / powermem / mcp 等），安装更快、更稳。
+# 相比上游完整 requirements.txt，去掉了 sherpa_onnx / mem0ai / powermem 等未选用的重量级包。
+# mcp、markitdown、portalocker 等虽然听写用不到，但进程在 import 阶段就会加载，缺了起不来。
 #
 # 注意：
 # 1. torch / torchaudio 建议单独安装 CPU 版（体积小得多），setup.bat 已处理，此处仅声明版本号；
 # 2. 安装时请使用国内镜像并关闭 VPN，见 setup.bat。
+# 3. 单元测试依赖在 requirements-test.txt，不要和运行依赖混在一起。
 
 torch==2.2.2
 torchaudio==2.2.2
@@ -25,3 +27,13 @@ loguru==0.7.3
 requests==2.32.5
 modelscope==1.32.0
 pyyml==0.0.2
+# 下面这些在 app.py / connection.py 的导入链上，最小安装也必须有。
+aioconsole==0.8.2
+psutil==7.1.3
+portalocker==3.2.0
+mcp==1.22.0
+markitdown==0.1.3
+cnlunar==0.2.0
+beautifulsoup4==4.12.3
+PyJWT==2.10.1
+Jinja2==3.1.6

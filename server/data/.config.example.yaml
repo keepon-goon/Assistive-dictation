@@ -13,7 +13,7 @@ selected_module:
   LLM: openai
   TTS: EdgeTTS
   Memory: nomem
-  # 先用 nointent 跑通基础链路，听写模式开发时再引入专用意图
+  # 听写由 core/dictation 状态机处理，不走 function call，这里保持 nointent
   Intent: nointent
 
 LLM:
@@ -30,5 +30,15 @@ LLM:
 
 ASR:
   FunASR:
-    # 限制只识别中文，避免中文短句误判为韩文/日文
+    # 限制只识别中文，避免中文短句误判为韩文/日文。
+    # 听写时孩子若逐个说英文字母，服务会从识别文本里抽字母；整词英文仍可能听不准。
     language: zh
+
+# 设备听写。判分在网页后端，这里只取题和播报。令牌用 X-Device-Token，不是孩子的登录 JWT。
+dictation:
+  enabled: true
+  backend_url: http://127.0.0.1:8081
+  device_token: <你的设备服务令牌>
+  unit_id: 1
+  # 仅本机用脚本喂识别文本时打开。接到真设备后保持 false。
+  enable_text_inject: false
