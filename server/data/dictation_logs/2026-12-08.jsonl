@@ -1,0 +1,4 @@
+{"ts": "2026-12-08T15:13:25.322", "session": "4e600656", "device": "3c:dc:75:62:b8:44", "event": "word_played", "word_index": 0, "word": "apple", "zh": "苹果"}
+{"ts": "2026-12-08T15:13:32.649", "session": "4e600656", "device": "3c:dc:75:62:b8:44", "event": "answer", "word_index": 0, "word": "apple", "zh": "苹果", "answer": "apple", "correct": true, "attempt": 1, "near_miss": 1.0, "latency": 7.33}
+{"ts": "2026-12-08T15:13:32.653", "session": "4e600656", "device": "3c:dc:75:62:b8:44", "event": "word_played", "word_index": 1, "word": "cat", "zh": "猫"}
+{"ts": "2026-12-08T15:14:46.740", "session": "4e600656", "device": "3c:dc:75:62:b8:44", "event": "repeat", "word_index": 1, "word": "cat", "zh": "猫"}
