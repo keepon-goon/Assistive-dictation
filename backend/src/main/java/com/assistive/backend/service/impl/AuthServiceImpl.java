@@ -83,6 +83,11 @@ public class AuthServiceImpl implements AuthService {
             sysUserMapper.insert(user);
 
             SysRole role = sysRoleMapper.selectRoleByCode("USER");
+            if (role == null) {
+                // 没初始化角色时给出明确提示，避免 NPE 变成看不懂的 500
+                throw new BusinessException(500,
+                        "系统角色 USER 未初始化，请先执行数据库初始化脚本 db/init.sql");
+            }
 
             SysUserRole sysUserRole = new SysUserRole();
             sysUserRole.setUserId(user.getId());

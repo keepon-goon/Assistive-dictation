@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### 本地私有配置（含真实数据库密码 / JWT 密钥）严禁入库 ###
+src/main/resources/application-local.yml
+src/main/resources/application-prod.yml
+*.local.yml

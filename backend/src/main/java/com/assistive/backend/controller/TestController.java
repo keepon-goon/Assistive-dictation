@@ -1,22 +1,20 @@
 package com.assistive.backend.controller;
 
 
-
 import com.assistive.backend.common.Result;
-import com.assistive.backend.entity.SysUser;
 import com.assistive.backend.exception.BusinessException;
-import com.assistive.backend.mapper.SysUserMapper;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * 调试脚手架：仅用于验证全局异常处理与鉴权链路。
+ * 注意：/test/** 不在 Spring Security 白名单内，必须携带有效 token 才能访问；
+ * 这里禁止返回任何实体（Entity），避免敏感字段外泄。
+ */
 @RestController
 @RequestMapping("/test")
 public class TestController {
-
-    @Autowired
-    SysUserMapper userMapper;
 
     @GetMapping("/hello")
     public Result<String> hello(){
@@ -33,12 +31,5 @@ public class TestController {
     public Result<String> businessError() {
         throw new BusinessException(400, "这是一个业务异常测试");
     }
-
-    @GetMapping("/user")
-    public Result<SysUser> getUser() {
-        SysUser sysUser = userMapper.selectById(1L);
-        return Result.success(sysUser);
-    }
-
 
 }

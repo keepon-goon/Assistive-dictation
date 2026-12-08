@@ -1,7 +1,7 @@
 # 本地最简配置模板（覆盖小智服务器 config.yaml 中对应项）
 # 用途：复制到仓库内 server/data/.config.yaml 后按注释修改即可
 # ⚠️ 严禁把真实 API Key 提交到 git；本模板中请保留占位符 <...>
-# 技术选型：LLM 用 DeepSeek 云端 API（本机 8GB 内存跑不动本地大模型）；ASR 用本地 SenseVoiceSmall（限中文）；TTS 用 EdgeTTS（免费）
+# 技术选型：LLM 用 DeepSeek 云端 API（本机 8GB 内存跑不动本地大模型）；ASR 用本地 SenseVoiceSmall（限中文S 用 EdgeTTS（免费）
 
 server:
   # 局域网内设备连接的 websocket 地址；改成你电脑的局域网 IP（设备与电脑必须在同一网络）
@@ -13,8 +13,8 @@ selected_module:
   LLM: openai
   TTS: EdgeTTS
   Memory: nomem
-  # 先用 nointent 跑通基础链路，听写模式开发时再引入专用意图
-  Intent: nointent
+  # function_call：支持工具调用（听写、角色切换等）；DeepSeek 支持 function calling
+  Intent: function_call
 
 LLM:
   # DeepSeek 走 OpenAI 兼容协议接入
@@ -30,5 +30,17 @@ LLM:
 
 ASR:
   FunASR:
-    # 限制只识别中文，避免中文短句误判为韩文/日文
-    language: zh
+    # auto：自动识别中英文混合（听写需要识别孩子说的英文单词）
+    language: auto
+
+# 听写模式配置
+dictation:
+  # 单词来源：local=读本地 JSON；api=对接团队后端（预留，未实现）
+  word_list_source: local
+  word_list_path: data/wordlist.json
+  # 预留：后端单词表接口地址（word_list_source 改为 api 后生效）
+  api_url: ""
+  # 每词最多尝试次数（答错后会自动重报一遍，超过后公布答案进下一个）
+  max_attempts: 2
+  # 过程信号日志目录（每天一个 JSONL 文件，供"感-诊-迁-策"使用）
+  log_dir: data/dictation_logs

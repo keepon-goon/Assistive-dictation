@@ -63,7 +63,7 @@ public class AdminServiceImpl implements AdminService {
         //降权保护
         if ((userId == Long.parseLong(Objects.requireNonNull(authentication.getPrincipal()).toString()))
             && !ListUtils.contains(roles,"ADMIN")){
-            throw new BusinessException("不可在此处删除自己的ADMIN身份，请另寻方法");
+            throw new BusinessException("不能撤销自己的 ADMIN 角色");
         }
 
         //判断是否为空
@@ -74,7 +74,7 @@ public class AdminServiceImpl implements AdminService {
         //检查角色是否存在
         for (String role : roles) {
             if (sysRoleMapper.selectRoleByCode(role) == null) {
-                throw new BusinessException(role + "不存在这个角色");
+                throw new BusinessException("角色不存在：" + role);
             }
         }
 
@@ -100,20 +100,20 @@ public class AdminServiceImpl implements AdminService {
         SysUser user = sysUserMapper.selectUserByUserId(userId);
 
         if (user == null) {
-            throw new BusinessException("用户不存在！！！");
+            throw new BusinessException("用户不存在");
         }
 
         if (updateUserStatusDTO.getStatus() != 0 && updateUserStatusDTO.getStatus() != 1) {
-            throw new BusinessException("传参错误，请检查是否为0或1!");
+            throw new BusinessException("状态参数不合法，只允许 0（禁用）或 1（启用）");
         }
 
         if ((user.getId() == Long.parseLong(Objects.requireNonNull(authentication.getPrincipal()).toString()))
                 && (updateUserStatusDTO.getStatus() == 0)) {
-            throw new BusinessException("小逼崽子我就知道你会禁自己账号");
+            throw new BusinessException("不能禁用当前登录账号");
         }
 
         if (user.getStatus() != 1 && user.getStatus() != 0) {
-            throw new BusinessException("状态码是" + user.getStatus() + "，不能在这里修改");
+            throw new BusinessException("该用户状态为 " + user.getStatus() + "，不支持在此修改");
         }
 
         user.setStatus(updateUserStatusDTO.getStatus());
@@ -121,7 +121,7 @@ public class AdminServiceImpl implements AdminService {
         int count = sysUserMapper.updateById(user);
 
         if (count != 1) {
-            throw new BusinessException("未知错误！！！");
+            throw new BusinessException("更新用户状态失败，请稍后重试");
         }
     }
 }

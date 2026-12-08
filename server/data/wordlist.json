@@ -1,0 +1,17 @@
+{
+  "grade": "小学三年级（示例词表，可自行增删）",
+  "words": [
+    { "word": "apple", "zh": "苹果" },
+    { "word": "cat", "zh": "猫" },
+    { "word": "dog", "zh": "狗" },
+    { "word": "book", "zh": "书" },
+    { "word": "pen", "zh": "钢笔" },
+    { "word": "egg", "zh": "鸡蛋" },
+    { "word": "milk", "zh": "牛奶" },
+    { "word": "fish", "zh": "鱼" },
+    { "word": "bird", "zh": "鸟" },
+    { "word": "hand", "zh": "手" },
+    { "word": "sun", "zh": "太阳" },
+    { "word": "moon", "zh": "月亮" }
+  ]
+}

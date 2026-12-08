@@ -1,3 +1,10 @@
 .idea/
 *.iml
 env/
+
+# 运行时产物（不入库）
+tmp/
+
+# JVM 崩溃日志（排查完可删，不需要入库）
+hs_err_pid*.log
+replay_pid*.log

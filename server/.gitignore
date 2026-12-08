@@ -8,6 +8,9 @@ models/*
 # 本地配置含真实 API Key，严禁入库；请复制 data/.config.example.yaml 生成
 data/.config.yaml
 
+# 听写过程信号日志（JSONL，每台机器运行时生成，不入库）
+data/dictation_logs/
+
 # Python 缓存与运行时日志
 __pycache__/
 *.pyc

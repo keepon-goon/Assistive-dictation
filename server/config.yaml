@@ -278,6 +278,7 @@ Intent:
     # 下面是加载查天气、角色切换、加载查新闻的插件示例
     functions:
       - change_role
+      - dictation                  # 英语听写（听写模式核心工具）
       - web_search                  # 联网搜索
       - get_weather
       # - search_from_ragflow
