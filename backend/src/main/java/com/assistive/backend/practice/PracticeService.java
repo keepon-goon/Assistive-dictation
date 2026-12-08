@@ -90,6 +90,11 @@ public class PracticeService {
     }
 
     public AnswerResult answer(long userId, long sessionId, long itemId, String submitted, String asrText) {
+        return answer(userId, sessionId, itemId, submitted, asrText, ProcessInput.web(null, null, null));
+    }
+
+    public AnswerResult answer(long userId, long sessionId, long itemId, String submitted, String asrText,
+                                ProcessInput process) {
         if (submitted == null || submitted.length() > 128 || !normalize(submitted).matches("[a-z]{1,64}")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请输入一个英文单词");
         }
@@ -114,12 +119,17 @@ public class PracticeService {
         LocalDateTime now = now();
         long elapsed = Duration.between(item.openedAt(), now).toMillis();
         boolean correct = item.expectedSpelling().equals(normalize(submitted));
+        ProcessInput signals = process == null ? ProcessInput.web(null, null, null) : process;
+        Long response = signals.responseMs() == null ? elapsed : signals.responseMs();
         jdbc.sql("""
                 UPDATE practice_item
-                SET submitted_answer = :answer, asr_text = :asr, correct = :correct, answered_at = :now, elapsed_ms = :elapsed
+                SET submitted_answer = :answer, asr_text = :asr, correct = :correct, answered_at = :now,
+                    elapsed_ms = :elapsed, source = :source, repeat_count = :repeats,
+                    pause_ms = :pause, response_ms = :response
                 WHERE id = :itemId
                 """).param("answer", submitted).param("asr", heard).param("correct", correct).param("now", now)
-                .param("elapsed", elapsed).param("itemId", itemId).update();
+                .param("elapsed", elapsed).param("source", signals.source()).param("repeats", signals.repeatCount())
+                .param("pause", signals.pauseMs()).param("response", response).param("itemId", itemId).update();
 
         boolean finished = items.stream().filter(row -> row.answeredAt() == null).count() == 1;
         if (finished) {
@@ -129,7 +139,8 @@ public class PracticeService {
         }
         ItemResult result = new ItemResult(id(item.id()), item.position(), item.prompt(), submitted,
                 item.expectedSpelling(), correct, elapsed,
-                suggestion(item.knowledgeCode(), item.expectedSpelling(), submitted), heard);
+                suggestion(item.knowledgeCode(), item.expectedSpelling(), submitted), heard,
+                signals.source(), signals.repeatCount(), signals.pauseMs(), response);
         return new AnswerResult(result, finished ? COMPLETED : IN_PROGRESS);
     }
 
@@ -218,7 +229,8 @@ public class PracticeService {
     private List<ItemRow> items(long sessionId) {
         return jdbc.sql("""
                 SELECT id, word_id, position, prompt, expected_spelling, knowledge_code, opened_at,
-                       submitted_answer, correct, answered_at, elapsed_ms, asr_text
+                       submitted_answer, correct, answered_at, elapsed_ms, asr_text,
+                       source, repeat_count, pause_ms, response_ms
                 FROM practice_item WHERE session_id = :sessionId ORDER BY position
                 """).param("sessionId", sessionId).query(ItemRow.class).list();
     }
@@ -282,7 +294,8 @@ public class PracticeService {
         return new ItemResult(id(item.id()), item.position(), item.prompt(), item.submittedAnswer(),
                 item.expectedSpelling(), item.correct(), item.elapsedMs(),
                 suggestion(item.knowledgeCode(), item.expectedSpelling(), item.submittedAnswer()),
-                item.asrText());
+                item.asrText(), item.source(), item.repeatCount() == null ? 0 : item.repeatCount(),
+                item.pauseMs(), item.responseMs());
     }
 
     private static String suggestion(String knowledge, String spelling, String answer) {
@@ -319,7 +332,7 @@ public class PracticeService {
 
     public record ItemResult(String itemId, int position, String prompt, String submittedAnswer,
                              String expectedSpelling, boolean correct, long elapsedMs, String suggestion,
-                             String asrText) {
+                             String asrText, String source, int repeatCount, Long pauseMs, Long responseMs) {
     }
 
     public record AnswerResult(ItemResult item, String status) {
@@ -353,7 +366,8 @@ public class PracticeService {
 
     private record ItemRow(long id, long wordId, int position, String prompt, String expectedSpelling,
                            String knowledgeCode, LocalDateTime openedAt, String submittedAnswer, Boolean correct,
-                           LocalDateTime answeredAt, Long elapsedMs, String asrText) {
+                           LocalDateTime answeredAt, Long elapsedMs, String asrText, String source,
+                           Integer repeatCount, Long pauseMs, Long responseMs) {
     }
 
     private record SummaryRow(long id, String unitName, String status, LocalDateTime createdAt,

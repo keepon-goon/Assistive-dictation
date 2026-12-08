@@ -2,7 +2,6 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Play, FileText, Activity, Brain, Zap, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router';
-import { MOCK_PLATFORM } from '../../data/mock';
 
 export const HomeHero = () => {
   return (
@@ -70,12 +69,11 @@ export const HomeHero = () => {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#86E789] opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-[#86E789]"></span>
             </div>
-            <span>{MOCK_PLATFORM.engineStatus}</span>
+            <span>登录后查看自己的练习数据</span>
           </div>
           <div className="hidden md:flex items-center gap-10">
-            <span>正在分析诊断: <span className="text-white/90 font-bold ml-1">{MOCK_PLATFORM.terminals} 终端</span></span>
-            <span>今日生成补救策略: <span className="text-white/90 font-bold ml-1">{MOCK_PLATFORM.strategies} 条</span></span>
-            <span>平均感知延迟: <span className="text-white/90 font-bold ml-1">{MOCK_PLATFORM.latency}</span></span>
+            <span>词表、作答和报告来自数据库</span>
+            <span>错因诊断与自动补救：待开发</span>
           </div>
         </div>
       </div>

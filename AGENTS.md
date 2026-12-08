@@ -16,6 +16,25 @@
 
 听写流程：孩子说「开始听写」→ 语音服务向后端要一题 → 用 TTS 播中文意思 → 下一句识别结果抽成英文字母，原文另存 → 后端判分并写入 `practice_item` → 终端播对错。意图配置保持 `nointent`，不靠大模型打分。
 
+## 过程数据
+
+判分仍只在 `PracticeService`。过程信号写在同一题上：`source`（`WEB` 或 `DEVICE`）、`repeat_count`、`pause_ms`、`response_ms`（从播报到作答）、`asr_text`、`elapsed_ms`。网页提交答案时可以带这些可选字段；不带时来源记为 `WEB`。
+
+设备用 `X-Device-Token` 调用：
+
+- `POST /api/device/sessions/{sessionId}/items/{itemId}/answer`，正文可加 `repeatCount`、`pauseMs`、`responseMs`
+- `POST /api/device/events`，正文 `{ "events": [ { "type": "word_played", "sessionId": "...", ...任意字段 } ] }`。已知字段取出类型、会话和时间，整段 JSON 原样存进 `practice_event.payload`。一次最多 100 条。
+
+登录后查看：
+
+- `GET /api/vocabulary/catalog`、`POST/PUT/DELETE /api/vocabulary/words`
+- `GET/POST/PUT/DELETE /api/knowledge/{code}`
+- `GET /api/practice/attempts`、`GET /api/practice/events?sessionKey=`
+- `GET /api/practice/report`
+- `GET /api/practice/device-activity`（最近一次设备作答和今天的设备题数，不表示设备在线。今天按北京时间）
+
+已有数据库启动时会补列，不会清空账号和练习。词表页、知识点页、作答记录、学习报告和工作台上的设备状态读这些接口。错因诊断和自动补救策略还没做。
+
 ## 本地启动
 
 需要 JDK 17 或当前已验证过的 21、Maven（可用 `backend/mvnw`）、Python 3.10（本环境 3.12 也能装上依赖）、Node.js 22、MySQL 8 或 MariaDB、ffmpeg。
@@ -128,4 +147,4 @@ python -m pytest tests -q
 - 对错、用时、是否写入 `practice_item`，只由后端 `PracticeService` 决定。
 - 设备凭证是请求头 `X-Device-Token`，和网页 `Authorization: Bearer <JWT>` 分开。不要把设备令牌塞进 JWT 过滤器。
 - 听写状态在 `server/core/dictation/`。改播报话术时保持短句，给孩子听。
-- 一个里程碑一个 PR，基于 `main`。不要把诊断模型、过程信号和这个听写闭环混在同一个 PR 里。
+- 一个里程碑一个 PR，基于 `main`。错因诊断规则留到下一个里程碑，不要塞进过程数据这一版。

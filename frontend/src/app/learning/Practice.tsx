@@ -105,7 +105,7 @@ export function SessionResult({ session }: { session: Session }) {
         const [meaning, sentence] = item.prompt.split('\n', 2);
         return <article className="ml-result-item" key={item.itemId}>
           <div className="ml-result-title"><div><h3>{item.position}. {meaning}</h3><p lang="en">{sentence}</p></div>
-            <span>用时 {(item.elapsedMs / 1000).toFixed(1)} 秒</span></div>
+            <span>用时 {(item.elapsedMs / 1000).toFixed(1)} 秒{item.repeatCount ? ` · 重听 ${item.repeatCount}` : ''}{item.source === 'DEVICE' ? ' · 设备' : ''}</span></div>
           <AnswerFeedback item={item} />
         </article>;
       })}

@@ -42,7 +42,11 @@ public class DeviceUserInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        ensureAsrColumn();
+        ensureColumn("ALTER TABLE practice_item ADD COLUMN asr_text VARCHAR(255) NULL");
+        ensureColumn("ALTER TABLE practice_item ADD COLUMN source VARCHAR(16) NOT NULL DEFAULT 'WEB'");
+        ensureColumn("ALTER TABLE practice_item ADD COLUMN repeat_count INT NOT NULL DEFAULT 0");
+        ensureColumn("ALTER TABLE practice_item ADD COLUMN pause_ms BIGINT NULL");
+        ensureColumn("ALTER TABLE practice_item ADD COLUMN response_ms BIGINT NULL");
         if (device.getToken() == null || device.getToken().isBlank()) {
             return;
         }
@@ -76,9 +80,9 @@ public class DeviceUserInitializer implements ApplicationRunner {
         }
     }
 
-    private void ensureAsrColumn() {
+    private void ensureColumn(String sql) {
         try {
-            jdbc.sql("ALTER TABLE practice_item ADD COLUMN asr_text VARCHAR(255) NULL").update();
+            jdbc.sql(sql).update();
         } catch (DataAccessException ex) {
             String message = ex.getMostSpecificCause().getMessage();
             if (message != null && message.toLowerCase().contains("duplicate")) {

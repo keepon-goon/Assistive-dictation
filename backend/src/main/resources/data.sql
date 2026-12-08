@@ -1,5 +1,13 @@
 INSERT IGNORE INTO sys_role (role_name, role_code) VALUES ('普通用户', 'USER'), ('管理员', 'ADMIN');
 
+INSERT IGNORE INTO practice_knowledge (code, name, description, error_notes) VALUES
+('silent_e', '词尾不发音的 e', '元音加辅音再加不发音的 e，中间的元音读长音。', '常见错误是漏写词尾 e。'),
+('sh', 'sh 字母组合', 'sh 在词首或词尾读同一个音。', '容易漏写 h，或和 s 混淆。'),
+('ch', 'ch 字母组合', 'ch 通常读同一个音。', '容易写成 sh，或漏写 h。'),
+('double_consonant', '双写辅音', '留意词中或词尾连续的两个相同辅音。', '容易少写一个辅音。'),
+('ee', 'ee 元音组合', '两个 e 连在一起，读长音。', '容易只写一个 e。'),
+('oa', 'oa 元音组合', 'oa 出现在单词中间。', '容易写成 o 或 ow。');
+
 INSERT IGNORE INTO practice_unit (id, name, description, sort_order) VALUES
 (1, '词尾不发音的 e', '对比带有词尾 e 的常见单词，留意中间的元音。', 1),
 (2, 'sh 字母组合', '观察单词开头或结尾的 sh。', 2),
