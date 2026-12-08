@@ -17,3 +17,10 @@ spring:
 jwt:
   secret: ${ASSISTIVE_JWT_SECRET}
   expire-time: 86400000
+
+# 设备听写用的服务令牌，和孩子登录网页的 JWT 不是同一种凭证。
+device:
+  token: ${ASSISTIVE_DEVICE_TOKEN:}
+  username: ${ASSISTIVE_DEVICE_USERNAME:device-demo}
+  password: ${ASSISTIVE_DEVICE_USER_PASSWORD:}
+  unit-id: ${ASSISTIVE_DEVICE_UNIT_ID:1}

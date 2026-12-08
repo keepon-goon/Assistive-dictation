@@ -2,25 +2,26 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Play, Database, BrainCircuit, Terminal, History, FileBarChart, CheckCircle2, CircleDashed, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
-import { MOCK_PLATFORM } from '../../data/mock';
 import { RecentPractice } from '../../learning/RecentPractice';
+import { dateLabel, useResource } from '../../learning/api';
+import type { DeviceActivity, Overview, User } from '../../learning/api';
 
 export const AppDashboard = () => {
   const pipelineSteps = [
     { name: "内容配置", status: "ready" },
     { name: "知识点标注", status: "ready" },
-    { name: "练习任务", status: "pending" },
-    { name: "文字作答", status: "pending" },
-    { name: "过程采集", status: "pending" },
-    { name: "错因诊断", status: "pending" },
-    { name: "补救推荐", status: "pending" },
-    { name: "学习报告", status: "pending" },
+    { name: "练习任务", status: "ready" },
+    { name: "文字作答", status: "ready" },
+    { name: "过程采集", status: "ready" },
+    { name: "错因诊断 · 待开发", status: "pending" },
+    { name: "补救推荐 · 待开发", status: "pending" },
+    { name: "学习报告", status: "ready" },
   ];
 
   const modules = [
     {
       title: "词表管理",
-      desc: "维护单词、音标、释义、教材版本、单元、难度与迁移词组。",
+      desc: "查看和维护单词、释义、例句、单元和知识点。音标与迁移词组待开发。",
       icon: <Database className="w-5 h-5" />,
       path: "/app/vocabulary"
     },
@@ -44,11 +45,16 @@ export const AppDashboard = () => {
     },
     {
       title: "诊断报告",
-      desc: "查看错因诊断、证据链、薄弱知识点和迁移补救建议。",
+      desc: "按知识点查看正确率、错词、重听和用时。错因归因待开发。",
       icon: <FileBarChart className="w-5 h-5" />,
       path: "/app/reports"
     }
   ];
+
+  const me = useResource<User>('/user/me');
+  const overview = useResource<Overview>('/api/practice/overview');
+  const activity = useResource<DeviceActivity>('/api/practice/device-activity');
+  const recentUnit = overview.data?.recentSessions[0]?.unitName || overview.data?.activeSession?.unitName || '还没有练习';
 
   return (
     <motion.div 
@@ -84,28 +90,28 @@ export const AppDashboard = () => {
         <div className="border-b border-[#E5E1D8] bg-[#FAFAFA] px-6 py-5 grid grid-cols-2 lg:grid-cols-5 gap-6">
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">学习对象</span>
-            <span className="text-[14px] font-bold text-[#1D1D1F]">{MOCK_PLATFORM.student}</span>
+            <span className="text-[14px] font-bold text-[#1D1D1F]">{me.data?.nickname || me.data?.username || '当前账号'}</span>
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">练习单元</span>
-            <span className="text-[14px] font-bold text-[#1D1D1F]">{MOCK_PLATFORM.unit}</span>
+            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">最近练习</span>
+            <span className="text-[14px] font-bold text-[#1D1D1F]">{recentUnit}</span>
           </div>
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">练习模式</span>
             <span className="text-[14px] font-bold text-[#1D1D1F]">英语拼写 / 文字输入</span>
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">设备端状态</span>
+            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">设备最近活动</span>
             <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#1D1D1F]">
-              <span className="w-2 h-2 rounded-full bg-[#86E789]"></span>
-              {MOCK_PLATFORM.deviceStatus}
+              <span className="w-2 h-2 rounded-full bg-[#86868B]"></span>
+              {activity.data?.lastDeviceAnswerAt ? dateLabel(activity.data.lastDeviceAnswerAt) : '还没有设备听写'}
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">后端状态</span>
+            <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider">今日设备作答</span>
             <div className="flex items-center gap-1.5 text-[14px] font-bold text-[#1D1D1F]">
-              <span className="w-2 h-2 rounded-full bg-[#F5A623]"></span>
-              {MOCK_PLATFORM.serviceStatus}
+              <span className="w-2 h-2 rounded-full bg-[#86868B]"></span>
+              {activity.data ? `${activity.data.deviceAnswersToday} 题` : '—'}
             </div>
           </div>
         </div>

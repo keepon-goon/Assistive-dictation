@@ -3,6 +3,7 @@ from aiohttp import web
 from config.logger import setup_logging
 from core.api.ota_handler import OTAHandler
 from core.api.vision_handler import VisionHandler
+from core.device_dictation.runtime import build_machine
 
 TAG = __name__
 
@@ -13,6 +14,7 @@ class SimpleHttpServer:
         self.logger = setup_logging()
         self.ota_handler = OTAHandler(config)
         self.vision_handler = VisionHandler(config)
+        self.dictation_machine = None
 
     def _get_websocket_url(self, local_ip: str, port: int) -> str:
         """获取websocket地址
@@ -74,6 +76,26 @@ class SimpleHttpServer:
                         ),
                     ]
                 )
+
+                dictation_settings = self.config.get("dictation") or {}
+                if dictation_settings.get("enable_text_inject"):
+                    self.dictation_machine = build_machine(self.config)
+
+                    async def handle_utterance(request):
+                        if self.dictation_machine is None:
+                            return web.json_response(
+                                {"handled": False, "speak": "", "phase": "idle"}, status=404
+                            )
+                        try:
+                            payload = await request.json()
+                        except Exception:
+                            payload = {}
+                        turn = self.dictation_machine.handle((payload or {}).get("text") or "")
+                        return web.json_response(
+                            {"handled": turn.handled, "speak": turn.speak, "phase": turn.phase}
+                        )
+
+                    app.router.add_post("/xiaozhi/dictation/utterance", handle_utterance)
 
                 # 运行服务
                 runner = web.AppRunner(app)

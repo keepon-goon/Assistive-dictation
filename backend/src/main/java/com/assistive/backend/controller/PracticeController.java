@@ -2,6 +2,7 @@ package com.assistive.backend.controller;
 
 import com.assistive.backend.common.Result;
 import com.assistive.backend.practice.PracticeService;
+import com.assistive.backend.practice.ProcessInput;
 import com.assistive.backend.practice.PracticeService.AnswerResult;
 import com.assistive.backend.practice.PracticeService.Overview;
 import com.assistive.backend.practice.PracticeService.SessionPage;
@@ -54,7 +55,8 @@ public class PracticeController {
     @PostMapping("/practice/sessions/{sessionId}/items/{itemId}/answer")
     public Result<AnswerResult> answer(@AuthenticationPrincipal Long userId, @PathVariable long sessionId,
                                       @PathVariable long itemId, @RequestBody AnswerRequest request) {
-        return Result.success(practice.answer(userId, sessionId, itemId, request.answer()));
+        return Result.success(practice.answer(userId, sessionId, itemId, request.answer(), request.asrText(),
+                ProcessInput.web(request.repeatCount(), request.pauseMs(), request.responseMs(), request.source())));
     }
 
     @GetMapping("/practice/sessions")
@@ -78,6 +80,7 @@ public class PracticeController {
     public record StartRequest(@NotNull @Positive Long unitId) {
     }
 
-    public record AnswerRequest(String answer) {
+    public record AnswerRequest(String answer, String asrText, String source, Integer repeatCount, Long pauseMs,
+                                 Long responseMs) {
     }
 }

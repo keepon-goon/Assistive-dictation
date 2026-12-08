@@ -1,382 +1,86 @@
-import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Search, SlidersHorizontal, ChevronRight, 
-  History, Clock, Volume2, HelpCircle, 
-  AlertTriangle, CheckCircle2, XCircle, 
-  Calendar, User, Fingerprint, Activity,
-  FileText, ExternalLink, ArrowRight, MousePointer2,
-  Filter, Download, MoreHorizontal
-} from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Records } from '../../learning/Records';
-
-// Mock Data for Records
-import { MOCK_RECORDS } from '../../data/mock';
+import { dateLabel, useResource } from '../../learning/api';
+import type { Attempt, ProcessEvent } from '../../learning/api';
+import { Issue, Loading } from '../../learning/Shared';
 
 export const RecordsPage = () => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
-  const [filterType, setFilterType] = useState('all'); // all, wrong, correct, anomaly
-
-  const selectedRecord = useMemo(() => 
-    MOCK_RECORDS.find(r => r.id === selectedRecordId), 
-  [selectedRecordId]);
-
-  const filteredRecords = useMemo(() => {
-    return MOCK_RECORDS.filter(r => {
-      const matchesSearch = r.word.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                            r.concept.includes(searchQuery) ||
-                            r.sessionId.includes(searchQuery);
-      
-      const matchesFilter = 
-        filterType === 'all' || 
-        (filterType === 'wrong' && !r.isCorrect) ||
-        (filterType === 'correct' && r.isCorrect) ||
-        (filterType === 'anomaly' && r.anomalies.length > 0);
-        
-      return matchesSearch && matchesFilter;
-    });
-  }, [searchQuery, filterType]);
-
-  function exportRecords() {
-    const data = new Blob([JSON.stringify(filteredRecords, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(data);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = '作答记录.json';
-    link.click();
-    URL.revokeObjectURL(url);
-  }
+  const attempts = useResource<Attempt[]>('/api/practice/attempts');
+  const [selected, setSelected] = useState<string | null>(null);
+  const current = attempts.data?.find(item => item.itemId === selected) || attempts.data?.[0];
+  const events = useResource<ProcessEvent[]>(current ? `/api/practice/events?sessionKey=${encodeURIComponent(current.sessionId)}` : null);
+  const rows = attempts.data || [];
+  const correct = rows.filter(item => item.correct).length;
+  const repeats = rows.reduce((sum, item) => sum + item.repeatCount, 0);
+  const elapsed = rows.filter(item => item.elapsedMs != null);
 
   return (
     <div className="max-w-[1300px] mx-auto pb-20">
-      {/* Header Area */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
         <div>
-          <h1 className="text-[28px] font-bold text-[#1D1D1F] tracking-tight mb-2">作答记录</h1>
-          <p className="text-[14px] text-[#6E6E73] font-medium max-w-2xl">
-            记录每一次作答，让学习过程有迹可循。从答案到过程信号，沉淀可解释的诊断证据，为补救推荐提供支撑。
-          </p>
+          <h1 className="text-[28px] font-bold text-[#1D1D1F] mb-2">作答记录</h1>
+          <p className="text-[14px] text-[#6E6E73] max-w-2xl">每一题的对错、用时、重听次数和识别原文都来自数据库。设备上报的过程事件按会话列在时间线上。</p>
         </div>
-        <div className="flex items-center gap-3">
-          <Link to="/app/reports" className="px-5 py-2.5 bg-[#1D1D1F] text-white rounded-[10px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
-            <Activity className="w-4 h-4" /> 查看诊断报告
-          </Link>
-          <button onClick={exportRecords} className="px-4 py-2.5 bg-white border border-[#E5E1D8] rounded-[10px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2">
-            <Download className="w-4 h-4" /> 导出
-          </button>
+        <Link to="/app/reports" className="px-5 py-2.5 bg-[#1D1D1F] text-white rounded-[10px] text-[13px] font-bold">查看学习报告</Link>
+      </div>
+      {attempts.loading && <Loading />}
+      {attempts.error && <Issue message={attempts.error} retry={attempts.reload} />}
+      {attempts.data && <>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <Stat label="作答总数" value={String(rows.length)} />
+          <Stat label="正确率" value={rows.length ? `${Math.round(100 * correct / rows.length)}%` : '—'} />
+          <Stat label="平均用时" value={elapsed.length ? `${(elapsed.reduce((sum, item) => sum + (item.elapsedMs || 0), 0) / elapsed.length / 1000).toFixed(1)} 秒` : '—'} />
+          <Stat label="重听次数" value={String(repeats)} />
         </div>
-      </div>
-
-      <Records embedded />
-
-      {/* Learning Behavior Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-10">
-        <StatCard label="作答总数" value={String(MOCK_RECORDS.length)} icon={<FileText className="w-3.5 h-3.5" />} />
-        <StatCard label="平均正确率" value={Math.round(100 * MOCK_RECORDS.filter(record => record.isCorrect).length / MOCK_RECORDS.length) + "%"} icon={<CheckCircle2 className="w-3.5 h-3.5" />} color="text-green-600" />
-        <StatCard label="Avg 响应时长" value={(MOCK_RECORDS.reduce((sum, record) => sum + record.duration, 0) / MOCK_RECORDS.length).toFixed(1) + "s"} icon={<Clock className="w-3.5 h-3.5" />} />
-        <StatCard label="重读次数总计" value={String(MOCK_RECORDS.reduce((sum, record) => sum + record.replays, 0))} icon={<Volume2 className="w-3.5 h-3.5" />} />
-        <StatCard label="提示请求" value={String(MOCK_RECORDS.filter(record => record.hintRequested).length)} icon={<HelpCircle className="w-3.5 h-3.5" />} />
-        <StatCard label="异常记录" value={String(MOCK_RECORDS.filter(record => record.anomalies.length).length)} icon={<AlertTriangle className="w-3.5 h-3.5" />} color="text-orange-500" />
-        <StatCard label="涉及知识点" value={String(new Set(MOCK_RECORDS.map(record => record.concept)).size)} icon={<Fingerprint className="w-3.5 h-3.5" />} />
-      </div>
-
-      {/* Main Container */}
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
-        
-        {/* Left Side: Filter & List */}
-        <div className="flex-1 w-full bg-white border border-[#E5E1D8] rounded-[20px] shadow-sm overflow-hidden flex flex-col">
-          
-          {/* Enhanced Filter Bar */}
-          <div className="px-6 py-4 bg-[#FAFAFA] border-b border-[#E5E1D8] flex flex-col sm:flex-row gap-4 justify-between items-center">
-            <div className="relative w-full sm:w-[320px]">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#86868B]" />
-              <input 
-                type="text" 
-                placeholder="搜索单词、会话 ID 或知识点..."
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E5E1D8] rounded-[12px] text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-[#1D1D1F]/5 focus:border-[#1D1D1F] transition-all"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <div className="flex bg-[#F5F5F7] p-1 rounded-[10px] border border-[#E5E1D8]">
-                {['all', 'wrong', 'anomaly'].map((type) => (
-                  <button
-                    key={type}
-                    onClick={() => setFilterType(type)}
-                    className={`px-3 py-1.5 rounded-[7px] text-[12px] font-bold capitalize transition-all ${
-                      filterType === type 
-                        ? 'bg-white text-[#1D1D1F] shadow-sm' 
-                        : 'text-[#86868B] hover:text-[#1D1D1F]'
-                    }`}
-                  >
-                    {type === 'all' ? '全部' : type === 'wrong' ? '错误' : '异常'}
-                  </button>
-                ))}
-              </div>
-              <button className="p-2.5 bg-white border border-[#E5E1D8] rounded-[10px] text-[#6E6E73] hover:text-[#1D1D1F] transition-colors">
-                <SlidersHorizontal className="w-4 h-4" />
+        {!rows.length && <div className="bg-white border border-[#E5E1D8] rounded-[16px] p-8 mb-8">
+          <p className="text-[15px] font-medium mb-3">还没有作答过程。</p>
+          <p className="text-[14px] text-[#6E6E73] mb-4">完成一轮练习，或等设备上报之后，这里会列出每一题。</p>
+          <Link to="/app/practice" className="px-4 py-2 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold">开始练习</Link>
+        </div>}
+        {!!rows.length && <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+          <div className="bg-white border border-[#E5E1D8] rounded-[16px] overflow-hidden">
+            {rows.map(item => (
+              <button type="button" key={item.itemId} onClick={() => setSelected(item.itemId)}
+                className={`w-full text-left px-5 py-4 border-b border-[#E5E1D8] ${current?.itemId === item.itemId ? 'bg-[#F5F5F7]' : ''}`}>
+                <strong>{item.spelling}</strong>
+                <span className="ml-2 text-[13px] text-[#6E6E73]">{item.correct ? '正确' : `写成 ${item.answer}`}</span>
+                <span className="block text-[12px] text-[#86868B] mt-1">{item.unitName} · {item.source === 'DEVICE' ? '设备' : '网页'} · {dateLabel(item.answeredAt)}</span>
               </button>
-            </div>
+            ))}
           </div>
-
-          {/* List Headers */}
-          <div className="hidden md:grid grid-cols-12 gap-4 px-8 py-4 border-b border-[#E5E1D8] bg-[#FAFAFA]/50 text-[11px] font-bold text-[#86868B] uppercase tracking-wider">
-            <div className="col-span-3">目标单词 / 会话</div>
-            <div className="col-span-2">学生作答</div>
-            <div className="col-span-2 text-center">过程信号 (时长/重读)</div>
-            <div className="col-span-3">知识点 / 异常模式</div>
-            <div className="col-span-2 text-right">提交时间</div>
-          </div>
-
-          {/* Records List */}
-          <div className="divide-y divide-[#E5E1D8]">
-            {filteredRecords.length > 0 ? (
-              filteredRecords.map(record => (
-                <RecordRow 
-                  key={record.id} 
-                  record={record} 
-                  isSelected={selectedRecordId === record.id}
-                  onClick={() => setSelectedRecordId(record.id)}
-                />
-              ))
-            ) : (
-              <div className="py-20 flex flex-col items-center justify-center text-[#86868B]">
-                <History className="w-12 h-12 mb-4 opacity-20" />
-                <p className="text-[14px] font-medium">未找到相关作答记录</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Side: Evidence Panel (Sticky) */}
-        <AnimatePresence mode="wait">
-          {selectedRecord ? (
-            <motion.div 
-              key={selectedRecord.id}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 20 }}
-              className="w-full lg:w-[420px] bg-white border border-[#E5E1D8] rounded-[24px] shadow-lg flex flex-col sticky top-24 max-h-[calc(100vh-140px)]"
-            >
-              <div className="p-6 border-b border-[#E5E1D8] flex items-center justify-between">
-                <div>
-                  <h3 className="text-[16px] font-bold text-[#1D1D1F]">学习行为证据卡片</h3>
-                  <p className="text-[12px] text-[#86868B] font-medium uppercase tracking-wider mt-1">记录 ID: {selectedRecord.id}</p>
-                </div>
-                <button 
-                  onClick={() => setSelectedRecordId(null)}
-                  className="w-8 h-8 flex items-center justify-center bg-[#F5F5F7] rounded-full text-[#6E6E73] hover:text-[#1D1D1F] transition-colors"
-                >
-                  <MoreHorizontal className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
-                {/* Visual Summary */}
-                <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[20px] p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex flex-col">
-                      <span className="text-[11px] font-bold text-[#86868B] uppercase mb-1">目标单词</span>
-                      <span className="text-[24px] font-bold text-[#1D1D1F] leading-tight">{selectedRecord.word}</span>
-                    </div>
-                    <div className={`px-4 py-1.5 rounded-full text-[13px] font-bold border ${
-                      selectedRecord.isCorrect 
-                        ? 'bg-[#E7F6E7] text-[#1E7E1E] border-[#C2E9C2]' 
-                        : 'bg-[#FFEBEE] text-[#D84315] border-[#FFCDD2]'
-                    }`}>
-                      {selectedRecord.isCorrect ? '作答正确' : '作答错误'}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#E5E1D8]">
-                    <div>
-                      <span className="block text-[11px] font-bold text-[#86868B] uppercase mb-1">学生输入</span>
-                      <span className={`text-[15px] font-bold ${selectedRecord.isCorrect ? 'text-[#1D1D1F]' : 'text-[#D84315] underline decoration-wavy decoration-red-300'}`}>
-                        {selectedRecord.answer}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[11px] font-bold text-[#86868B] uppercase mb-1">关联知识点</span>
-                      <span className="text-[13px] font-bold text-[#1D1D1F]">{selectedRecord.concept}</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Event Timeline */}
-                <div>
-                  <h4 className="text-[13px] font-bold text-[#1D1D1F] mb-4 flex items-center gap-2">
-                    <History className="w-4 h-4 text-[#86868B]" /> 过程行为序列
-                  </h4>
-                  <div className="space-y-4 pl-2">
-                    {selectedRecord.timeline.map((event, idx) => (
-                      <div key={idx} className="relative flex gap-4">
-                        {/* Vertical line */}
-                        {idx !== selectedRecord.timeline.length - 1 && (
-                          <div className="absolute left-[11px] top-6 bottom-[-16px] w-[2px] bg-[#E5E1D8]"></div>
-                        )}
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 z-10 ${
-                          event.icon === 'Fingerprint' ? 'bg-[#1D1D1F] text-white' : 'bg-white border-2 border-[#E5E1D8] text-[#86868B]'
-                        }`}>
-                          {event.icon === 'Volume2' && <Volume2 className="w-3 h-3" />}
-                          {event.icon === 'HelpCircle' && <HelpCircle className="w-3 h-3" />}
-                          {event.icon === 'Fingerprint' && <Fingerprint className="w-3 h-3" />}
-                        </div>
-                        <div className="flex-1 pb-4">
-                          <div className="flex items-center justify-between mb-0.5">
-                            <span className="text-[13px] font-bold text-[#1D1D1F]">{event.event}</span>
-                            <span className="text-[11px] font-medium text-[#86868B] font-mono">{event.time}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Diagnostics */}
-                <div>
-                  <h4 className="text-[13px] font-bold text-[#1D1D1F] mb-4 flex items-center gap-2">
-                    <BrainCircuit className="w-4 h-4 text-[#86868B]" /> 诊断评估预判
-                  </h4>
-                  <div className="bg-[#FFF8E1] border border-[#FFE082] rounded-[16px] p-4">
-                    <div className="flex gap-3">
-                      <AlertTriangle className="w-5 h-5 text-[#E58A00] shrink-0" />
-                      <div className="space-y-2">
-                        <p className="text-[13px] font-bold text-[#855B00]">
-                          {selectedRecord.isCorrect 
-                            ? '作答结果虽然正确，但由于过程重读次数较多且响应时长偏长，标记为“不稳定掌握”。' 
-                            : '作答错误且伴随明显的提示依赖（m），表明对 a_e 长元音规则的拼写映射尚不清晰。'}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedRecord.anomalies.map(tag => (
-                            <span key={tag} className="px-2 py-0.5 bg-[#E58A00]/10 rounded-full text-[10px] font-bold text-[#E58A00] uppercase">
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6 border-t border-[#E5E1D8] bg-[#FAFAFA]">
-                <Link 
-                  to="/app/reports" 
-                  className="w-full py-3 bg-[#1D1D1F] text-white rounded-[12px] text-[14px] font-bold flex items-center justify-center gap-2 hover:bg-black transition-colors"
-                >
-                  生成完整诊断报告 <ArrowRight className="w-4 h-4" />
-                </Link>
-              </div>
-            </motion.div>
-          ) : (
-            <div className="hidden lg:flex w-full lg:w-[420px] bg-[#F5F5F7] border border-[#E5E1D8] rounded-[24px] border-dashed items-center justify-center p-12 text-center sticky top-24 h-[400px]">
-              <div>
-                <MousePointer2 className="w-10 h-10 text-[#C7C7CC] mx-auto mb-4" />
-                <h4 className="text-[16px] font-bold text-[#86868B]">选择记录查看行为证据</h4>
-                <p className="text-[13px] text-[#A1A1A6] mt-2">点击左侧列表中的作答记录，系统将还原该过程的信号行为序列。</p>
-              </div>
-            </div>
-          )}
-        </AnimatePresence>
-
-      </div>
+          {current && <div className="bg-white border border-[#E5E1D8] rounded-[16px] p-6">
+            <h2 className="text-[20px] font-bold mb-2">{current.spelling}</h2>
+            <p className="text-[14px] mb-4">{current.correct ? '答对' : `答错，提交的是 ${current.answer}`}</p>
+            <ul className="text-[14px] space-y-2 mb-4">
+              <li>用时：{current.elapsedMs == null ? '—' : `${(current.elapsedMs / 1000).toFixed(1)} 秒`}</li>
+              <li>从播报到作答：{current.responseMs == null ? '—' : `${(current.responseMs / 1000).toFixed(1)} 秒`}</li>
+              <li>重听：{current.repeatCount} 次</li>
+              <li>停顿：{current.pauseMs == null ? '没有记录' : `${current.pauseMs} 毫秒`}</li>
+              <li>识别原文：{current.asrText || '网页作答没有语音原文'}</li>
+              <li>知识点：{current.knowledgeName}</li>
+            </ul>
+            <h3 className="text-[14px] font-bold mb-2">过程事件</h3>
+            {events.loading && <Loading />}
+            {events.error && <Issue message={events.error} retry={events.reload} />}
+            {events.data && !events.data.length && <p className="text-[13px] text-[#6E6E73]">这个会话还没有设备上报的过程事件。</p>}
+            <ol className="space-y-3">
+              {(events.data || []).map(event => (
+                <li key={event.id} className="border border-[#E5E1D8] rounded-[10px] p-3">
+                  <strong className="text-[13px]">{event.eventType}</strong>
+                  <span className="ml-2 text-[12px] text-[#86868B]">{event.occurredAt ? dateLabel(event.occurredAt) : '没有时间'}</span>
+                  <pre className="mt-2 text-[12px] whitespace-pre-wrap break-all text-[#6E6E73]">{event.payload}</pre>
+                </li>
+              ))}
+            </ol>
+          </div>}
+        </div>}
+      </>}
+      <Records embedded />
     </div>
   );
 };
 
-// Sub-components
-const StatCard = ({ label, value, icon, color = 'text-[#1D1D1F]' }: { label: string, value: string, icon: React.ReactNode, color?: string }) => (
-  <div className="bg-white border border-[#E5E1D8] rounded-[16px] p-4 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
-    <div className="flex items-center gap-1.5 mb-2">
-      <div className="w-6 h-6 rounded-full bg-[#F5F5F7] flex items-center justify-center text-[#86868B]">
-        {icon}
-      </div>
-      <span className="text-[10px] font-bold text-[#86868B] uppercase tracking-tight">{label}</span>
-    </div>
-    <span className={`text-[22px] font-bold ${color} tracking-tight`}>{value}</span>
-  </div>
-);
-
-const RecordRow = ({ record, isSelected, onClick }: { record: any, isSelected: boolean, onClick: () => void }) => (
-  <div 
-    onClick={onClick}
-    className={`group px-8 py-5 flex flex-col md:grid md:grid-cols-12 gap-4 cursor-pointer transition-all ${
-      isSelected 
-        ? 'bg-[#F5F5F7] border-l-[4px] border-l-[#1D1D1F] -ml-[4px]' 
-        : 'bg-white hover:bg-[#FAFAFA] border-l-[4px] border-l-transparent'
-    }`}
-  >
-    {/* Word & Session */}
-    <div className="col-span-3 flex flex-col justify-center">
-      <div className="flex items-center gap-2">
-        <span className="text-[16px] font-bold text-[#1D1D1F]">{record.word}</span>
-        {record.anomalies.length > 0 && (
-          <div className="w-1.5 h-1.5 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.6)]"></div>
-        )}
-      </div>
-      <span className="text-[12px] font-bold text-[#86868B] mt-0.5">{record.sessionId}</span>
-    </div>
-
-    {/* Student Answer */}
-    <div className="col-span-2 flex flex-col justify-center">
-      <div className="flex items-center gap-2">
-        <span className={`text-[14px] font-bold ${record.isCorrect ? 'text-[#34C759]' : 'text-[#D84315]'}`}>
-          {record.answer}
-        </span>
-        {record.isCorrect ? (
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#34C759]" />
-        ) : (
-          <XCircle className="w-3.5 h-3.5 text-[#D84315]" />
-        )}
-      </div>
-      <span className="text-[11px] text-[#86868B] font-medium">{record.student}</span>
-    </div>
-
-    {/* Signals */}
-    <div className="col-span-2 flex items-center justify-center gap-4">
-      <div className="flex flex-col items-center">
-        <span className={`text-[13px] font-bold ${record.duration > 8 ? 'text-orange-500' : 'text-[#1D1D1F]'}`}>{record.duration}s</span>
-        <span className="text-[9px] font-bold text-[#86868B] uppercase">时长</span>
-      </div>
-      <div className="w-[1px] h-6 bg-[#E5E1D8]"></div>
-      <div className="flex flex-col items-center">
-        <span className={`text-[13px] font-bold ${record.replays > 3 ? 'text-orange-500' : 'text-[#1D1D1F]'}`}>{record.replays}</span>
-        <span className="text-[9px] font-bold text-[#86868B] uppercase">重读</span>
-      </div>
-      <div className="w-[1px] h-6 bg-[#E5E1D8]"></div>
-      <div className="flex flex-col items-center">
-        <span className={`text-[13px] font-bold ${record.hintRequested ? 'text-orange-500' : 'text-[#86868B]'}`}>
-          {record.hintRequested ? '是' : '否'}
-        </span>
-        <span className="text-[9px] font-bold text-[#86868B] uppercase">提示</span>
-      </div>
-    </div>
-
-    {/* Concept & Tags */}
-    <div className="col-span-3 flex flex-col justify-center gap-1.5">
-      <span className="text-[12px] font-bold text-[#1D1D1F] line-clamp-1">{record.concept}</span>
-      <div className="flex flex-wrap gap-1">
-        {record.anomalies.map((tag: string) => (
-          <span key={tag} className="px-1.5 py-0.5 bg-[#FFF3E0] text-[#E58A00] text-[9px] font-bold rounded-[4px] border border-[#FFE082]">
-            {tag}
-          </span>
-        ))}
-      </div>
-    </div>
-
-    {/* Time */}
-    <div className="col-span-2 flex items-center justify-end">
-      <div className="flex flex-col items-end">
-        <span className="text-[12px] font-bold text-[#1D1D1F]">{record.timestamp.split(' ')[0]}</span>
-        <span className="text-[11px] font-medium text-[#86868B]">{record.timestamp.split(' ')[1]}</span>
-      </div>
-    </div>
-  </div>
-);
-
-// Lucide icon components wrapper for the timeline icons
-const BrainCircuit = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 5V3a2 2 0 0 1 2-2h1a2 2 0 0 1 2 2v1"/><path d="M9 12a3 3 0 0 0-3-3H3"/><path d="M15 12a3 3 0 0 1 3-3h3"/><path d="M12 17v2a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-1"/><path d="M9 12a3 3 0 0 1-3 3H3"/><path d="M15 12a3 3 0 0 0 3 3h3"/><circle cx="12" cy="12" r="3"/></svg>
-);
+function Stat({ label, value }: { label: string; value: string }) {
+  return <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4"><span className="block text-[11px] font-bold text-[#86868B]">{label}</span><span className="text-[22px] font-bold">{value}</span></div>;
+}

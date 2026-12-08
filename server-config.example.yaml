@@ -13,8 +13,8 @@ selected_module:
   LLM: openai
   TTS: EdgeTTS
   Memory: nomem
-  # 听写模式依赖 function calling（dictation 工具），必须用 function_call；
-  # 仅排查基础对话链路时，才临时改成 nointent
+  # 现行方案：听写是 function calling 工具（plugins_func/functions/dictation.py），
+  # 必须用 function_call；仅排查基础对话链路时，才临时改成 nointent
   Intent: function_call
 
 LLM:
@@ -31,10 +31,10 @@ LLM:
 
 ASR:
   FunASR:
-    # auto：自动识别中英文混合（听写需要识别孩子说的英文单词）
+    # auto：自动识别中英文混合（听写需要识别孩子说的英文单词，真机已验证）
     language: auto
 
-# 听写模式配置
+# 听写模式配置（现行方案：function call 工具 + 本地词表 + 过程 JSONL）
 dictation:
   # 单词来源：local=读本地 JSON；api=对接团队后端（预留，未实现）
   word_list_source: local
@@ -45,3 +45,19 @@ dictation:
   max_attempts: 2
   # 过程信号日志目录（每天一个 JSONL 文件，供"感-诊-迁-策"使用）
   log_dir: data/dictation_logs
+
+# ─────────────────────────────────────────────────────────────
+# 方案 B（PR#1 core/dictation 状态机，暂未启用）：
+# 该方案由 core/dictation/runtime 接管报词、判分走网页后端（X-Device-Token）。
+# 启用方法：① 上面的 Intent 改回 nointent；② 下面 enabled 改 true；
+# ③ 后端设置环境变量 ASSISTIVE_DEVICE_TOKEN 与 device_token 一致。
+# 未启用时 runtime.handle_dictation_turn 直接放行，不影响现行方案。
+#
+# dictation:
+#   enabled: true
+#   backend_url: http://127.0.0.1:8081
+#   device_token: <你的设备服务令牌>
+#   unit_id: 1
+#   # 仅本机用脚本喂识别文本时打开。接到真设备后保持 false。
+#   enable_text_inject: false
+# ─────────────────────────────────────────────────────────────

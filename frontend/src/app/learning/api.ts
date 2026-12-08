@@ -37,6 +37,14 @@ export function post<T>(path: string, body?: object) {
   return request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
 }
 
+export function put<T>(path: string, body?: object) {
+  return request<T>(path, { method: 'PUT', body: body ? JSON.stringify(body) : undefined });
+}
+
+export function remove<T>(path: string) {
+  return request<T>(path, { method: 'DELETE' });
+}
+
 export function errorText(error: unknown) {
   return error instanceof ApiError ? error.message : '暂时无法连接，请重试。';
 }
@@ -75,6 +83,81 @@ export type ItemResult = CurrentItem & {
   correct: boolean;
   elapsedMs: number;
   suggestion: string | null;
+  asrText?: string | null;
+  source?: string;
+  repeatCount?: number;
+  pauseMs?: number | null;
+  responseMs?: number | null;
+};
+export type CatalogWord = {
+  id: number;
+  unitId: number;
+  unitName: string;
+  spelling: string;
+  meaning: string;
+  prompt: string;
+  knowledgeCode: string;
+  knowledgeName: string;
+  enabled: boolean;
+  sortOrder: number;
+};
+export type KnowledgePoint = {
+  code: string;
+  name: string;
+  description: string;
+  errorNotes: string;
+  enabled: boolean;
+  wordCount: number;
+  words: string[];
+};
+export type Attempt = {
+  itemId: string;
+  sessionId: string;
+  unitName: string;
+  spelling: string;
+  answer: string;
+  correct: boolean;
+  elapsedMs: number | null;
+  responseMs: number | null;
+  repeatCount: number;
+  pauseMs: number | null;
+  asrText: string | null;
+  source: string;
+  knowledgeCode: string;
+  knowledgeName: string;
+  answeredAt: string;
+};
+export type ProcessEvent = {
+  id: string;
+  sessionKey: string;
+  eventType: string;
+  occurredAt: string | null;
+  source: string;
+  payload: string;
+};
+export type ConceptReport = {
+  code: string;
+  name: string;
+  answered: number;
+  correct: number;
+  accuracy: number;
+  avgElapsedMs: number | null;
+  avgRepeats: number;
+  wrongWords: string[];
+};
+export type LearningReport = {
+  answered: number;
+  correct: number;
+  accuracy: number;
+  avgElapsedMs: number | null;
+  totalRepeats: number;
+  concepts: ConceptReport[];
+};
+export type DeviceActivity = {
+  lastDeviceAnswerAt: string | null;
+  deviceAnswersToday: number;
+  lastEventAt: string | null;
+  note: string;
 };
 export type Summary = {
   sessionId: string;

@@ -1,338 +1,179 @@
-import React, { useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Database, Search, Plus, Play, BrainCircuit, 
-  Network, BookOpen, SlidersHorizontal, ChevronRight, 
-  Edit3, Trash2, Link2, AlertCircle, Sparkles, CheckCircle2, Activity
-} from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { BrainCircuit, Play, Plus, Search } from 'lucide-react';
 import { Link } from 'react-router';
+import { errorText, post, put, remove, useResource } from '../../learning/api';
+import type { CatalogWord, Unit } from '../../learning/api';
+import { Issue, Loading } from '../../learning/Shared';
 
-// Mock Data
-import { MOCK_WORDS } from '../../data/mock';
-import { useMockCollection } from '../../data/useMockCollection';
+const empty = {
+  id: 0, unitId: 1, spelling: '', meaning: '', prompt: '', knowledgeCode: 'silent_e', enabled: true, sortOrder: 0,
+};
 
 export const VocabPage = () => {
-  const [words, saveWords] = useMockCollection('mindlink.mock.words', MOCK_WORDS);
-  const form = useRef<HTMLDivElement>(null);
+  const words = useResource<CatalogWord[]>('/api/vocabulary/catalog');
+  const units = useResource<Unit[]>('/api/vocabulary/units');
+  const [query, setQuery] = useState('');
   const [onlyEnabled, setOnlyEnabled] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  function saveWord() {
-    const element = form.current!;
-    const field = (name: string) => (element.querySelector('[name="' + name + '"]') as HTMLInputElement).value.trim();
-    if (!field('word') || !field('meaning')) return;
-    const updated = { ...selectedWord, word: field('word'), meaning: field('meaning'), phonetic: field('phonetic'),
-      difficulty: field('difficulty'), knowledgePoint: field('knowledgePoint'),
-      transferWords: field('transferWords').split(',').map(value => value.trim()).filter(Boolean) };
-    saveWords([...words.filter(word => word.id !== updated.id), updated]);
-    setSelectedWord(updated);
-    setIsEditing(false);
-  }
-  const [selectedWord, setSelectedWord] = useState(words[0]);
-  const [isEditing, setIsEditing] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(empty);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
-  // Difficulty badge colors
-  const diffColors = {
-    easy: 'bg-[#E7F6E7] text-[#1E7E1E]',
-    medium: 'bg-[#FFF3E0] text-[#E58A00]',
-    hard: 'bg-[#FFEBEE] text-[#D84315]'
-  };
+  const list = (words.data || []).filter(word => (!onlyEnabled || word.enabled)
+    && [word.spelling, word.meaning, word.knowledgeName, word.unitName].some(value => value.toLowerCase().includes(query.toLowerCase())));
+  const selected = list.find(word => word.id === selectedId) || list[0];
+
+  function beginCreate() {
+    setDraft({ ...empty, unitId: Number(units.data?.[0]?.id || 1) });
+    setEditing(true);
+    setError('');
+  }
+
+  function beginEdit(word: CatalogWord) {
+    setSelectedId(word.id);
+    setDraft({
+      id: word.id, unitId: word.unitId, spelling: word.spelling, meaning: word.meaning, prompt: word.prompt,
+      knowledgeCode: word.knowledgeCode, enabled: word.enabled, sortOrder: word.sortOrder,
+    });
+    setEditing(true);
+    setError('');
+  }
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setError('');
+    try {
+      const body = {
+        unitId: draft.unitId, spelling: draft.spelling, meaning: draft.meaning, prompt: draft.prompt,
+        knowledgeCode: draft.knowledgeCode, enabled: draft.enabled, sortOrder: draft.sortOrder,
+      };
+      const saved = draft.id
+        ? await put<CatalogWord>(`/api/vocabulary/words/${draft.id}`, body)
+        : await post<CatalogWord>('/api/vocabulary/words', body);
+      setSelectedId(saved.id);
+      setEditing(false);
+      setMessage(draft.id ? '已保存' : '已新增');
+      words.reload();
+    } catch (failure) {
+      setError(errorText(failure));
+    }
+  }
+
+  async function disableOrDelete(word: CatalogWord) {
+    setError('');
+    try {
+      const result = await remove<{ result: string }>(`/api/vocabulary/words/${word.id}`);
+      setMessage(result.result === 'deleted' ? '已删除' : '已有作答，改为停用');
+      setEditing(false);
+      words.reload();
+    } catch (failure) {
+      setError(errorText(failure));
+    }
+  }
 
   return (
-    <div className="max-w-[1300px] mx-auto pb-20 h-full flex flex-col">
-      {/* Header Area */}
+    <div className="max-w-[1300px] mx-auto pb-20">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
         <div>
-          <h1 className="text-[28px] font-bold text-[#1D1D1F] tracking-tight mb-2">学习内容资产 / 词表管理</h1>
+          <h1 className="text-[28px] font-bold text-[#1D1D1F] tracking-tight mb-2">词表管理</h1>
           <p className="text-[14px] text-[#6E6E73] font-medium max-w-2xl">
-            在这里维护英语听写的基础内容，将每个单词与知识点、易错模式及迁移词组建立映射。<br className="hidden sm:block"/>
-            它们将作为后续诊断分析和动态补救练习的底层依据。
+            单词来自数据库。音标、难度和迁移词组还没有对应字段，这一版不编辑。
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Link to="/app/knowledge" className="px-5 py-2.5 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-all flex items-center gap-2">
-            <BrainCircuit className="w-4 h-4" /> 管理知识点
+          <Link to="/app/knowledge" className="px-5 py-2.5 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold text-[#1D1D1F] flex items-center gap-2">
+            <BrainCircuit className="w-4 h-4" /> 知识点
           </Link>
-          <Link to="/app/practice" className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-all flex items-center gap-2 shadow-sm">
-            <Play className="w-4 h-4 fill-current" /> 进入拼写练习
+          <Link to="/app/practice" className="px-6 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold flex items-center gap-2">
+            <Play className="w-4 h-4" /> 去练习
           </Link>
         </div>
       </div>
-
-      {/* Asset Overview Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8">
-        <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center">
-          <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">单词总数</span>
-          <span className="text-[24px] font-bold text-[#1D1D1F]">{words.length}</span>
+      {words.loading && <Loading />}
+      {words.error && <Issue message={words.error} retry={words.reload} />}
+      {message && <p className="mb-4 text-[14px] text-[#1E7E1E]">{message}</p>}
+      {error && <Issue message={error} />}
+      {words.data && <>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <Stat label="单词总数" value={String(words.data.length)} />
+          <Stat label="启用中" value={String(words.data.filter(word => word.enabled).length)} />
+          <Stat label="已停用" value={String(words.data.filter(word => !word.enabled).length)} />
+          <Stat label="知识点" value={String(new Set(words.data.map(word => word.knowledgeCode)).size)} />
         </div>
-        <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center">
-          <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">已启用并配置</span>
-          <span className="text-[24px] font-bold text-[#1D1D1F]">{words.filter(word => word.enabled).length}</span>
-        </div>
-        <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center">
-          <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">已映射知识点</span>
-          <span className="text-[24px] font-bold text-[#1D1D1F]">{words.filter(word => word.knowledgePoint).length}</span>
-        </div>
-        <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center">
-          <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">待完善内容</span>
-          <span className="text-[24px] font-bold text-[#F5A623]">{words.filter(word => !word.enabled).length}</span>
-        </div>
-        <div className="col-span-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4 flex flex-col justify-center relative overflow-hidden">
-          <div className="absolute right-[-10px] bottom-[-10px] opacity-5">
-            <BookOpen className="w-24 h-24" />
-          </div>
-          <span className="text-[11px] font-bold text-[#86868B] uppercase tracking-wider mb-1">当前主要教案</span>
-          <div className="flex items-center gap-2">
-            <span className="text-[18px] font-bold text-[#1D1D1F]">PEP 三年级 / Unit 2</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content Area: Split View (List + Details) */}
-      <div className="flex-1 flex flex-col lg:flex-row gap-6 min-h-[600px]">
-        
-        {/* Left: Vocabulary List */}
-        <div className="flex-1 bg-white border border-[#E5E1D8] rounded-[16px] shadow-sm flex flex-col overflow-hidden">
-          {/* Toolbar */}
-          <div className="px-5 py-4 border-b border-[#E5E1D8] flex flex-col sm:flex-row gap-4 justify-between items-center bg-[#FAFAFA]">
-            <div className="relative w-full sm:w-[300px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#86868B]" />
-              <input 
-                type="text" 
-                placeholder="搜索单词、释义或知识点..."
-                className="w-full pl-9 pr-4 py-2 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] focus:outline-none focus:border-[#1D1D1F] transition-colors"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-              />
-            </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <button onClick={() => setOnlyEnabled(value => !value)} className="px-3 py-2 bg-white border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold text-[#6E6E73] hover:text-[#1D1D1F] transition-colors flex items-center gap-2">
-                <SlidersHorizontal className="w-4 h-4" /> {onlyEnabled ? "仅看启用" : "全部状态"}
-              </button>
-              <button 
-                onClick={() => { setSelectedWord({ ...words[0], id: Date.now(), word: '', phonetic: '', meaning: '', transferWords: [], enabled: true }); setIsEditing(true); }}
-                className="px-3 py-2 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-colors flex items-center gap-2 ml-auto sm:ml-0"
-              >
-                <Plus className="w-4 h-4" /> 新增单词
-              </button>
-            </div>
-          </div>
-
-          {/* List Headers */}
-          <div className="grid grid-cols-12 gap-4 px-6 py-3 border-b border-[#E5E1D8] bg-white text-[12px] font-bold text-[#86868B] uppercase tracking-wider">
-            <div className="col-span-4">单词与释义</div>
-            <div className="col-span-3">教材与单元</div>
-            <div className="col-span-4">关联知识点</div>
-            <div className="col-span-1 text-right">状态</div>
-          </div>
-
-          {/* List Content */}
-          <div className="flex-1 overflow-y-auto hide-scrollbar bg-[#FAFAFA]/30">
-            {words.filter(item => (!onlyEnabled || item.enabled) && [item.word, item.meaning, item.knowledgePoint].some(value => value.toLowerCase().includes(searchQuery.toLowerCase()))).map(item => (
-              <div 
-                key={item.id}
-                onClick={() => { setSelectedWord(item); setIsEditing(false); }}
-                className={`grid grid-cols-12 gap-4 px-6 py-4 border-b border-[#E5E1D8] cursor-pointer transition-all group ${
-                  selectedWord?.id === item.id 
-                    ? 'bg-[#F5F5F7] border-l-4 border-l-[#1D1D1F] pl-5' 
-                    : 'bg-white hover:bg-[#FAFAFA] border-l-4 border-l-transparent'
-                }`}
-              >
-                <div className="col-span-4 flex flex-col gap-1">
-                  <div className="flex items-end gap-2">
-                    <span className="text-[15px] font-bold text-[#1D1D1F]">{item.word}</span>
-                    <span className="text-[13px] text-[#86868B]">{item.phonetic}</span>
-                  </div>
-                  <span className="text-[13px] text-[#6E6E73]">{item.meaning}</span>
-                </div>
-                
-                <div className="col-span-3 flex flex-col items-start justify-center gap-1.5">
-                  <span className="text-[13px] font-medium text-[#1D1D1F]">{item.unit}</span>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${diffColors[item.difficulty as keyof typeof diffColors]}`}>
-                    {item.difficulty}
-                  </span>
-                </div>
-
-                <div className="col-span-4 flex items-center">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#F5F5F7] border border-[#E5E1D8] rounded-[6px]">
-                    <Network className="w-3.5 h-3.5 text-[#1D1D1F]" />
-                    <span className="text-[12px] font-bold text-[#1D1D1F] truncate max-w-[140px]">{item.knowledgePoint}</span>
-                  </div>
-                </div>
-
-                <div className="col-span-1 flex items-center justify-end">
-                  <div className={`w-8 h-5 rounded-full p-0.5 transition-colors ${item.enabled ? 'bg-[#34C759]' : 'bg-[#E5E1D8]'}`}>
-                    <div className={`w-4 h-4 bg-white rounded-full shadow-sm transform transition-transform ${item.enabled ? 'translate-x-3' : 'translate-x-0'}`}></div>
-                  </div>
-                </div>
+        <div className="flex flex-col lg:flex-row gap-6">
+          <div className="flex-1 bg-white border border-[#E5E1D8] rounded-[16px] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#E5E1D8] flex gap-3 bg-[#FAFAFA]">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#86868B]" />
+                <input value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索单词、释义或单元"
+                  className="w-full pl-9 pr-4 py-2 border border-[#E5E1D8] rounded-[8px] text-[13px]" />
               </div>
+              <button type="button" onClick={() => setOnlyEnabled(value => !value)} className="px-3 py-2 border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold">
+                {onlyEnabled ? '仅启用' : '全部'}
+              </button>
+              <button type="button" onClick={beginCreate} className="px-3 py-2 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold flex items-center gap-1">
+                <Plus className="w-4 h-4" /> 新增
+              </button>
+            </div>
+            {!list.length && <p className="p-8 text-[14px] text-[#6E6E73]">没有符合条件的单词。</p>}
+            {list.map(word => (
+              <button type="button" key={word.id} onClick={() => { setSelectedId(word.id); setEditing(false); }}
+                className={`w-full text-left grid grid-cols-12 gap-3 px-6 py-4 border-b border-[#E5E1D8] ${selected?.id === word.id ? 'bg-[#F5F5F7]' : 'bg-white'}`}>
+                <span className="col-span-4"><strong className="block">{word.spelling}</strong><span className="text-[13px] text-[#6E6E73]">{word.meaning}</span></span>
+                <span className="col-span-4 text-[13px] self-center">{word.unitName}</span>
+                <span className="col-span-3 text-[13px] self-center">{word.knowledgeName}</span>
+                <span className="col-span-1 text-right text-[12px] self-center">{word.enabled ? '启用' : '停用'}</span>
+              </button>
             ))}
           </div>
+          <div className="w-full lg:w-[420px] bg-white border border-[#E5E1D8] rounded-[16px] p-6">
+            {editing ? (
+              <form onSubmit={save} className="space-y-4">
+                <h2 className="text-[16px] font-bold">{draft.id ? '编辑单词' : '新增单词'}</h2>
+                <label className="block text-[12px] font-bold text-[#86868B]">单元
+                  <select value={draft.unitId} onChange={event => setDraft({ ...draft, unitId: Number(event.target.value) })} className="mt-1 w-full border border-[#E5E1D8] rounded-[8px] px-3 py-2 text-[14px]">
+                    {(units.data || []).map(unit => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+                  </select>
+                </label>
+                <Field label="英文单词" value={draft.spelling} onChange={spelling => setDraft({ ...draft, spelling })} />
+                <Field label="中文释义" value={draft.meaning} onChange={meaning => setDraft({ ...draft, meaning })} />
+                <Field label="例句（用 ___ 表示空格）" value={draft.prompt} onChange={prompt => setDraft({ ...draft, prompt })} />
+                <Field label="知识点代码" value={draft.knowledgeCode} onChange={knowledgeCode => setDraft({ ...draft, knowledgeCode })} />
+                <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={draft.enabled} onChange={event => setDraft({ ...draft, enabled: event.target.checked })} /> 启用</label>
+                <div className="flex gap-2">
+                  <button className="px-4 py-2 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold" type="submit">保存</button>
+                  <button className="px-4 py-2 border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold" type="button" onClick={() => setEditing(false)}>取消</button>
+                </div>
+              </form>
+            ) : selected ? (
+              <div className="space-y-3">
+                <h2 className="text-[22px] font-bold">{selected.spelling}</h2>
+                <p className="text-[14px] text-[#6E6E73]">{selected.meaning}</p>
+                <p className="text-[14px]" lang="en">{selected.prompt}</p>
+                <p className="text-[13px]">单元：{selected.unitName}</p>
+                <p className="text-[13px]">知识点：{selected.knowledgeName}（{selected.knowledgeCode}）</p>
+                <p className="text-[13px]">状态：{selected.enabled ? '启用，可以出题' : '停用'}</p>
+                <div className="flex gap-2 pt-2">
+                  <button type="button" onClick={() => beginEdit(selected)} className="px-4 py-2 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold">编辑</button>
+                  <button type="button" onClick={() => disableOrDelete(selected)} className="px-4 py-2 border border-[#E5E1D8] rounded-[8px] text-[13px] font-bold">删除或停用</button>
+                </div>
+              </div>
+            ) : <p className="text-[14px] text-[#6E6E73]">词表是空的。</p>}
+          </div>
         </div>
-
-        {/* Right: Asset Detail / Edit Panel */}
-        <AnimatePresence mode="wait">
-          <motion.div 
-            key={selectedWord?.id || 'empty'}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            className="w-full lg:w-[420px] bg-white border border-[#E5E1D8] rounded-[16px] shadow-sm flex flex-col overflow-hidden flex-shrink-0"
-          >
-            {isEditing ? (
-              // Edit/New Form State
-              <div className="flex-1 flex flex-col">
-                <div className="px-6 py-5 border-b border-[#E5E1D8] flex items-center justify-between bg-[#FAFAFA]">
-                  <h3 className="text-[16px] font-bold text-[#1D1D1F]">编辑内容资产</h3>
-                  <button onClick={() => setIsEditing(false)} className="text-[13px] font-bold text-[#86868B] hover:text-[#1D1D1F]">取消</button>
-                </div>
-                <div ref={form} className="flex-1 p-6 overflow-y-auto space-y-6">
-                  {/* Form fields mockup */}
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">英文单词</label>
-                      <input name="word" aria-label="英文单词" type="text" defaultValue={selectedWord.word} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">音标</label>
-                        <input name="phonetic" aria-label="音标" type="text" defaultValue={selectedWord.phonetic} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
-                      </div>
-                      <div>
-                        <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">难度</label>
-                        <select name="difficulty" aria-label="难度" defaultValue={selectedWord.difficulty} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium outline-none">
-                          <option>easy</option>
-                          <option>medium</option>
-                          <option>hard</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-[12px] font-bold text-[#86868B] mb-1.5">中文释义</label>
-                      <input name="meaning" aria-label="中文释义" type="text" defaultValue={selectedWord.meaning} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
-                    </div>
-                  </div>
-                  
-                  <div className="h-[1px] bg-[#E5E1D8]"></div>
-                  
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-[12px] font-bold text-[#86868B] mb-1.5 flex items-center gap-1"><BrainCircuit className="w-3.5 h-3.5"/> 知识点映射</label>
-                      <input name="knowledgePoint" aria-label="知识点映射" type="text" defaultValue={selectedWord.knowledgePoint} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium text-[#1D1D1F]" />
-                    </div>
-                    <div>
-                      <label className="block text-[12px] font-bold text-[#86868B] mb-1.5 flex items-center gap-1"><Link2 className="w-3.5 h-3.5"/> 迁移词组 (用逗号分隔)</label>
-                      <input name="transferWords" aria-label="迁移词组" type="text" defaultValue={selectedWord.transferWords.join(', ')} className="w-full px-3 py-2 bg-[#FAFAFA] border border-[#E5E1D8] rounded-[8px] text-[14px] font-medium" />
-                    </div>
-                  </div>
-                </div>
-                <div className="px-6 py-4 border-t border-[#E5E1D8] bg-[#FAFAFA] flex items-center justify-end gap-3">
-                  <button className="px-5 py-2.5 bg-[#1D1D1F] text-white rounded-[8px] text-[13px] font-bold hover:bg-black transition-colors" onClick={saveWord}>保存资产</button>
-                </div>
-              </div>
-            ) : (
-              // View State
-              <div className="flex-1 flex flex-col relative">
-                {/* Actions Toolbar */}
-                <div className="absolute top-4 right-4 flex items-center gap-2">
-                  <button onClick={() => setIsEditing(true)} className="w-8 h-8 flex items-center justify-center bg-white border border-[#E5E1D8] rounded-[8px] text-[#6E6E73] hover:text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors shadow-sm">
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button className="w-8 h-8 flex items-center justify-center bg-white border border-[#E5E1D8] rounded-[8px] text-[#6E6E73] hover:text-red-600 hover:bg-red-50 hover:border-red-200 transition-colors shadow-sm">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="px-6 pt-10 pb-6 border-b border-[#E5E1D8] bg-gradient-to-b from-[#FAFAFA] to-white">
-                  <div className="flex items-end gap-3 mb-3">
-                    <h2 className="text-[32px] font-bold text-[#1D1D1F] leading-none tracking-tight">{selectedWord.word}</h2>
-                    <span className="text-[16px] text-[#6E6E73] font-medium pb-0.5">{selectedWord.phonetic}</span>
-                  </div>
-                  <p className="text-[15px] font-bold text-[#1D1D1F] mb-4">{selectedWord.meaning}</p>
-                  
-                  <div className="flex flex-wrap gap-2">
-                    <span className="px-2 py-1 bg-[#F5F5F7] border border-[#E5E1D8] rounded-[6px] text-[11px] font-bold text-[#6E6E73]">
-                      {selectedWord.textbook} {selectedWord.grade}
-                    </span>
-                    <span className="px-2 py-1 bg-[#F5F5F7] border border-[#E5E1D8] rounded-[6px] text-[11px] font-bold text-[#6E6E73]">
-                      {selectedWord.unit}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex-1 overflow-y-auto p-6 space-y-8">
-                  {/* Knowledge Point Association */}
-                  <div>
-                    <h4 className="text-[13px] font-bold text-[#1D1D1F] mb-3 flex items-center gap-1.5">
-                      <Network className="w-4 h-4 text-[#86868B]" /> 诊断映射结构
-                    </h4>
-                    <div className="bg-[#F5F5F7] rounded-[12px] p-4 border border-[#E5E1D8]">
-                      <div className="mb-3">
-                        <span className="block text-[11px] font-bold text-[#86868B] uppercase mb-1">主控知识点</span>
-                        <div className="flex items-center justify-between">
-                          <span className="text-[14px] font-bold text-[#1D1D1F]">{selectedWord.knowledgePoint}</span>
-                          <ChevronRight className="w-4 h-4 text-[#86868B]" />
-                        </div>
-                      </div>
-                      <div className="h-[1px] bg-[#E5E1D8] mb-3"></div>
-                      <div>
-                        <span className="block text-[11px] font-bold text-[#86868B] uppercase mb-1">典型错因预判</span>
-                        <span className="text-[13px] text-[#6E6E73] font-medium">{selectedWord.errorType}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Transfer Strategy */}
-                  <div>
-                    <h4 className="text-[13px] font-bold text-[#1D1D1F] mb-3 flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#86868B]" /> 迁移补救网络
-                    </h4>
-                    <p className="text-[12px] text-[#86868B] font-medium mb-3">
-                      当该单词作答异常时，系统将推荐以下同源词进行补救练习。
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {selectedWord.transferWords.map(tw => (
-                        <div key={tw} className="px-3 py-1.5 bg-white border border-[#1D1D1F]/20 rounded-[8px] flex items-center gap-1.5 text-[13px] font-bold text-[#1D1D1F] shadow-sm">
-                          <Link2 className="w-3 h-3 text-[#6E6E73]" /> {tw}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Context Status */}
-                  <div>
-                    <h4 className="text-[13px] font-bold text-[#1D1D1F] mb-3 flex items-center gap-1.5">
-                      <Activity className="w-4 h-4 text-[#86868B]" /> 练习上下文
-                    </h4>
-                    <div className="flex items-center gap-4 bg-white border border-[#E5E1D8] rounded-[12px] p-4">
-                      <div className="flex flex-col items-center">
-                        <span className={`text-[20px] font-bold leading-none ${selectedWord.accuracy < 50 ? 'text-[#D84315]' : 'text-[#1D1D1F]'}`}>
-                          {selectedWord.accuracy}%
-                        </span>
-                        <span className="text-[10px] font-bold text-[#86868B] uppercase tracking-wider mt-1">全局正确率</span>
-                      </div>
-                      <div className="w-[1px] h-8 bg-[#E5E1D8]"></div>
-                      <div className="flex-1 flex items-center gap-2">
-                        {selectedWord.isWeakness ? (
-                          <>
-                            <AlertCircle className="w-4 h-4 text-[#F5A623]" />
-                            <span className="text-[12px] font-bold text-[#1D1D1F]">已标记为薄弱词，适合纳入下一轮听写生成。</span>
-                          </>
-                        ) : (
-                          <>
-                            <CheckCircle2 className="w-4 h-4 text-[#34C759]" />
-                            <span className="text-[12px] font-bold text-[#1D1D1F]">掌握良好，暂不建议立即重复。</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                </div>
-              </div>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      </>}
     </div>
   );
 };
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return <div className="bg-[#FAFAFA] border border-[#E5E1D8] rounded-[12px] p-4"><span className="block text-[11px] font-bold text-[#86868B]">{label}</span><span className="text-[24px] font-bold">{value}</span></div>;
+}
+
+function Field({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return <label className="block text-[12px] font-bold text-[#86868B]">{label}
+    <input value={value} onChange={event => onChange(event.target.value)} className="mt-1 w-full border border-[#E5E1D8] rounded-[8px] px-3 py-2 text-[14px] font-medium text-[#1D1D1F]" />
+  </label>;
+}

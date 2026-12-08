@@ -76,7 +76,34 @@ CREATE TABLE IF NOT EXISTS practice_item (
     correct BOOLEAN,
     answered_at DATETIME(3),
     elapsed_ms BIGINT,
+    asr_text VARCHAR(255),
+    source VARCHAR(16) NOT NULL DEFAULT 'WEB',
+    repeat_count INT NOT NULL DEFAULT 0,
+    pause_ms BIGINT,
+    response_ms BIGINT,
     UNIQUE KEY uk_session_position (session_id, position),
     FOREIGN KEY (session_id) REFERENCES practice_session(id),
     FOREIGN KEY (word_id) REFERENCES practice_word(id)
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS practice_knowledge (
+    code VARCHAR(32) PRIMARY KEY,
+    name VARCHAR(80) NOT NULL,
+    description VARCHAR(500) NOT NULL,
+    error_notes VARCHAR(500) NOT NULL DEFAULT '',
+    enabled BOOLEAN NOT NULL DEFAULT TRUE
+) CHARACTER SET utf8mb4;
+
+CREATE TABLE IF NOT EXISTS practice_event (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    session_key VARCHAR(80) NOT NULL,
+    event_type VARCHAR(40) NOT NULL,
+    occurred_at DATETIME(3),
+    source VARCHAR(16) NOT NULL DEFAULT 'DEVICE',
+    payload TEXT NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    INDEX idx_event_user_time (user_id, created_at),
+    INDEX idx_event_session (user_id, session_key),
+    FOREIGN KEY (user_id) REFERENCES sys_user(id)
 ) CHARACTER SET utf8mb4;
